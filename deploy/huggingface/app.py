@@ -38,6 +38,9 @@ def main() -> None:
         sys.exit("GTM_APP_PASSWORD is not set: add it under Settings > Variables and secrets.")
     os.environ.setdefault("GTM_LOG_LEVEL", "WARNING")
     os.environ.setdefault("PYTHONUTF8", "1")
+    names = ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY")
+    found = [n for n in names if os.environ.get(n)]  # names only, never values
+    print(f"Model keys found: {', '.join(found) or 'none (template writer)'}", file=sys.stderr)
     (HERE / "data").mkdir(exist_ok=True)
     if not (HERE / "data" / "gtm.db").exists():
         print("First start: loading the demo dealers...", file=sys.stderr, flush=True)
