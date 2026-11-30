@@ -73,3 +73,7 @@ textarea.editor { min-height: 220px; font-family: ui-monospace, Consolas, monosp
 @media (max-width: 1000px) { .stat-row { grid-template-columns: repeat(2, 1fr); } .charts-grid { grid-template-columns: 1fr; } }
 .graph-wrap.dark { background: #0f1720; }
 .g3-tip { font: 12px/1.4 var(--font-text); background: rgba(16, 20, 24, 0.92); color: #fff; padding: 6px 10px; border-radius: 8px; }
+
+.login-page { min-height: 100vh; display: grid; place-items: center; padding: 16px; background: var(--panel-grey); }
+.login-card { width: min(400px, 100%); background: var(--surface); border-radius: var(--radius-md); padding: 32px; display: flex; flex-direction: column; gap: 14px; box-shadow: var(--shadow); }
+.login-card h2 { font-size: 40px; margin-top: 12px; }

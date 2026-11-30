@@ -89,7 +89,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 const post = <T,>(path: string, body: unknown) => request<T>(path, { method: "POST", body: JSON.stringify(body) });
 
+export interface Session { required: boolean; signed_in: boolean }
+
 export const api = {
+  session: () => request<Session>("/api/session"),
+  login: (password: string) => post<{ signed_in: boolean }>("/api/login", { password }),
+  logout: () => post<{ signed_in: boolean }>("/api/logout", {}),
   health: () => request<Health>("/api/health"),
   summary: () => request<Summary>("/api/summary"),
   leads: () => request<LeadRow[]>("/api/leads"),

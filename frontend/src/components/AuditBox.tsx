@@ -27,7 +27,8 @@ export function AuditBox() {
       await poll();
       timer.current = window.setInterval(poll, 2000);
     } catch (e) {
-      setError((e as Error).message);
+      const message = (e as Error).message;
+      setError(message === "sign in required" ? "Sign in on the platform page to run a live audit." : message);
     }
   }
 

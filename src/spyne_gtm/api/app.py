@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from spyne_gtm.agents.runtime import AgentRuntime, agent_runtime
+from spyne_gtm.api.auth import Auth, install_auth
 from spyne_gtm.core.config import AppConfig, load_config
 from spyne_gtm.core.log import configure_logging, get_logger
 from spyne_gtm.core.storage import DocumentRow
@@ -76,11 +77,21 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
         yield
 
     app = FastAPI(title="Spyne GTM platform API", version="0.1.0", lifespan=lifespan)
+    install_auth(
+        app,
+        Auth(
+            config.secrets.app_password.get_secret_value() if config.secrets.app_password else None,
+            config.secrets.session_secret.get_secret_value()
+            if config.secrets.session_secret
+            else None,
+        ),
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=FRONTEND_ORIGINS,
         allow_methods=["GET", "POST"],
         allow_headers=["Content-Type"],
+        allow_credentials=True,
     )
 
     async def with_rt(

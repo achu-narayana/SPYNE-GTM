@@ -2,9 +2,17 @@ import { Outlet } from "react-router-dom";
 import { api } from "../../api";
 import { AppNav } from "../../components/Nav";
 import { useData } from "../../hooks";
+import Login from "./Login";
 import "./app.css";
 
 export default function Shell() {
+  const session = useData(api.session);
+  if (session.data && !session.data.signed_in) return <Login onDone={() => window.location.reload()} />;
+  if (!session.data && !session.error) return null;
+  return <SignedIn requiresLogin={Boolean(session.data?.required)} />;
+}
+
+function SignedIn({ requiresLogin }: { requiresLogin: boolean }) {
   const waiting = useData(() => api.drafts("awaiting_approval"));
   const alerts = useData(api.alerts);
   const health = useData(api.health);
@@ -25,7 +33,8 @@ export default function Shell() {
           <span className="pill">Models: {health.data.models.length ? health.data.models.map((m) => m.split("_")[0]).join(", ") : "template only"}</span>
           <span className={`pill ${health.data.tracing ? "blue" : ""}`}>Tracing {health.data.tracing ? "on" : "off"}</span>
           <span className={`pill ${health.data.crawler_contact_set ? "green" : "amber"}`}>Crawler contact {health.data.crawler_contact_set ? "set" : "missing"}</span>
-          <span className="pill red">Demo: no real email is sent</span>
+          <span className="pill red">Demo: no real email to dealers</span>
+          {requiresLogin ? <button className="btn ghost" style={{ marginLeft: "auto" }} onClick={() => api.logout().then(() => window.location.reload())}>Sign out</button> : null}
         </div>
       ) : null}
       <main className="container app-main">

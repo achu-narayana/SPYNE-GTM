@@ -53,6 +53,8 @@ def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         "GTM_SMTP_PASSWORD",
         "GTM_IMAP_HOST",
         "GTM_TEST_INBOX",
+        "GTM_APP_PASSWORD",
+        "GTM_SESSION_SECRET",
     ):
         monkeypatch.delenv(name, raising=False)
 

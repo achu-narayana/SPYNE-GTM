@@ -4,6 +4,7 @@ import asyncio
 from pathlib import Path
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from spyne_gtm.agents.campaign import run_campaign
@@ -130,3 +131,53 @@ def test_analytics(client: TestClient) -> None:
     assert data["kpis"]["positive_reply_rate"] is None  # nothing sent yet
     assert data["models"]
     assert all(m["model"].startswith("fake/") for m in data["models"])
+
+
+def test_password_protects_the_api(
+    config_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GTM_DATABASE_URL", f"sqlite+aiosqlite:///{(tmp_path / 'g.db').as_posix()}")
+    monkeypatch.setenv("GTM_APP_PASSWORD", "correct horse")
+    client = TestClient(create_app(config_dir))
+    assert client.get("/api/session").json() == {"required": True, "signed_in": False}
+    assert client.get("/api/leads").status_code == 401
+    assert client.post("/api/drafts/1/decision", json={"decision": "approved"}).status_code == 401
+    assert client.post("/api/login", json={"password": "wrong"}).status_code == 401
+    ok = client.post("/api/login", json={"password": "correct horse"})
+    assert ok.status_code == 200
+    cookie = ok.headers["set-cookie"].lower()
+    assert "httponly" in cookie
+    assert "samesite=strict" in cookie
+    assert client.get("/api/leads").status_code == 200
+    client.post("/api/logout")
+    client.cookies.clear()
+    assert client.get("/api/leads").status_code == 401
+
+
+def test_login_attempts_are_limited() -> None:
+    from spyne_gtm.api.auth import MAX_FAILURES, Auth
+
+    auth = Auth("secret", "fixed")
+    for _ in range(MAX_FAILURES):
+        assert not auth.check_password("1.2.3.4", "nope", now=1000.0)
+    with pytest.raises(HTTPException):
+        auth.check_password("1.2.3.4", "secret", now=1001.0)
+    assert auth.check_password("1.2.3.4", "secret", now=1000.0 + 601)  # window passed
+    token = auth.token(now=1000.0)
+    assert auth.valid(token, now=1000.0)
+    assert not auth.valid(token, now=1000.0 + 13 * 3600)  # expired
+    assert not auth.valid(token.replace(".", ".0"), now=1000.0)  # tampered
+    assert not Auth("other", "fixed").valid(token, now=1000.0)  # other password
+
+
+def test_serve_refuses_public_host_without_password(config_dir: Path) -> None:
+    from typer.testing import CliRunner
+
+    from spyne_gtm.cli import app
+
+    result = CliRunner().invoke(
+        app,
+        ["--config-dir", str(config_dir), "serve", "--host", "0.0.0.0"],  # noqa: S104
+    )
+    assert result.exit_code == 2
+    assert "GTM_APP_PASSWORD" in result.output

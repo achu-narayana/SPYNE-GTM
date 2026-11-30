@@ -241,6 +241,9 @@ class Secrets(BaseSettings):
     smtp_password: SecretStr | None = Field(default=None, validation_alias="GTM_SMTP_PASSWORD")
     imap_host: str | None = Field(default=None, validation_alias="GTM_IMAP_HOST")
     test_inbox: str | None = Field(default=None, validation_alias="GTM_TEST_INBOX")
+    # Sign-in for a deployed platform (gtm serve --host 0.0.0.0 requires it).
+    app_password: SecretStr | None = Field(default=None, validation_alias="GTM_APP_PASSWORD")
+    session_secret: SecretStr | None = Field(default=None, validation_alias="GTM_SESSION_SECRET")
 
 
 class Fingerprint(Strict):

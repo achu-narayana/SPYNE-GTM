@@ -641,6 +641,9 @@ def training_export(
 def serve_command(
     context: typer.Context,
     port: Annotated[int, typer.Option(min=1024, max=65535)] = 8000,
+    host: Annotated[str, typer.Option(help="127.0.0.1 (this machine) or 0.0.0.0 (a server).")] = (
+        "127.0.0.1"
+    ),
     open_browser: Annotated[
         bool, typer.Option("--open", help="Open the platform in a browser.")
     ] = False,
@@ -654,15 +657,20 @@ def serve_command(
     from spyne_gtm.api.app import create_app
 
     state = context.find_root().obj
+    config = _config(context)
+    if host not in {"127.0.0.1", "localhost", "::1"} and config.secrets.app_password is None:
+        typer.echo("error: set GTM_APP_PASSWORD before serving beyond this machine", err=True)
+        raise typer.Exit(2)
     url = f"http://127.0.0.1:{port}/"
     typer.echo(f"Spyne GTM platform: {url} (API under {url}api/). Press Ctrl+C to stop.", err=True)
     if open_browser:
         threading.Timer(1.5, webbrowser.open, args=(url,)).start()
     uvicorn.run(
         create_app(getattr(state, "config_dir", None)),
-        host="127.0.0.1",
+        host=host,
         port=port,
         log_level="warning",
+        proxy_headers=True,
     )
 
 
