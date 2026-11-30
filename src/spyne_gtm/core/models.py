@@ -201,6 +201,8 @@ class PhotoAudit(Record):
     has_360: bool | None = None
     has_video: bool | None = None
     sample_vdp_urls: list[str] = Field(default_factory=list)
+    #: Addresses of vehicle photos seen on the sampled pages (a few per page, at most 12).
+    sample_photo_urls: list[str] = Field(default_factory=list, max_length=12)
     vdps_sampled: Annotated[int, Field(ge=0)] | None = None
     vdps_with_photos: Annotated[int, Field(ge=0)] | None = None
     median_image_width: Annotated[int, Field(ge=0)] | None = None

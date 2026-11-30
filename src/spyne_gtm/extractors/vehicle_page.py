@@ -165,6 +165,15 @@ def analyze_vdp(page: FetchedPage, fingerprints: Sequence[Fingerprint] = ()) -> 
     return result
 
 
+def sample_photos(pages: Sequence[VdpPhotos], per_page: int = 4, total: int = 12) -> list[str]:
+    """A few photo addresses from each sampled page, so a person can look at them."""
+    seen: dict[str, None] = {}
+    for page in pages:
+        for url in page.photo_urls[:per_page]:
+            seen.setdefault(url, None)
+    return list(seen)[:total]
+
+
 def aggregate_photo_audit(pages: Sequence[VdpPhotos]) -> PhotoAudit:
     """Summarise sampled VDPs. With no samples every field stays unknown."""
     if not pages:
@@ -175,6 +184,7 @@ def aggregate_photo_audit(pages: Sequence[VdpPhotos]) -> PhotoAudit:
         has_360=any(p.has_360 for p in pages),
         has_video=any(p.has_video for p in pages),
         sample_vdp_urls=[p.url for p in pages],
+        sample_photo_urls=sample_photos(pages),
         vdps_sampled=len(pages),
         vdps_with_photos=sum(bool(p.photo_urls) for p in pages),
         median_image_width=int(median(w for w, _ in sizes)) if sizes else None,

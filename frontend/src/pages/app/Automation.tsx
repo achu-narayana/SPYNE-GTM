@@ -7,10 +7,11 @@ import { Empty, PageHead } from "./Shell";
 const STEPS = [
   ["Pick dealers", "The top-scoring dealers in your chosen tiers that have not been contacted. One showroom per dealer group."],
   ["Research", "Each dealer's own evidence: photos per car, photo size, 360 and video, stock, hiring posts, website platform."],
-  ["Write", "An AI writer (Groq, with Gemini as backup) writes a short email for that dealer, using only its evidence and approved product claims."],
+  ["Choose a strategy", "Code picks the playbook from the evidence: a hiring post or growth (trigger), an existing vendor (work alongside it), missing 360 or video, or few or small photos (problem, agitate, solve)."],
+  ["Write", "An AI writer (Groq, with Gemini as backup) writes it: opens on that trigger, says why it matters, offers the fix, and ends with a value-first offer (a free sample of their own listing) instead of asking for a meeting."],
   ["Check", "A fact check rejects any number or claim without a source; a second AI critic blocks weak or pushy emails."],
   ["Approve", "You approve, edit or reject it in Approvals. Auto-send unlocks only after 30 good decisions."],
-  ["Send and follow up", "The safety gate sends it (demo: invented dealers only), then drafts follow-ups and sorts replies."],
+  ["Send and nurture", "The safety gate sends it (demo: invented dealers only). Day 3: a new insight and a free checklist (inbound nurture). Day 7: a polite close with a self-serve booking link. Interested replies get the booking link."],
 ] as const;
 
 function when(seconds: number) {

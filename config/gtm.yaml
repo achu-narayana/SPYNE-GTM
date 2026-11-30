@@ -37,6 +37,9 @@ claims:
   C3: "We can create short walkaround videos from existing vehicle photos."
   C4: "Typical turnaround is the same day the photos are uploaded."
   C5: "It can work alongside the imagery tools a dealer already uses."
+  # Value-first offers (an inbound tactic used inside outbound emails).
+  C6: "We can send a free before-and-after sample made from one of your current listings."
+  C7: "We can share a short checklist for vehicle listing photos that shoppers respond to."
 
 # A/B test of first-email subject lines. Each company always gets the same variant.
 # A winner is kept only with enough sends per variant and a clear lead in positive replies.

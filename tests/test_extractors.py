@@ -173,12 +173,15 @@ def test_photo_audit(config: AppConfig) -> None:
     audit = aggregate_photo_audit([full, empty])
     assert audit.avg_photos_per_vdp == 1.5
     assert (audit.vdps_sampled, audit.vdps_with_photos) == (2, 1)
+    assert audit.sample_photo_urls == full.photo_urls[:4]  # links a person can open
     assert audit.has_360
     assert audit.median_image_width is None  # nothing was measured without a browser
 
 
 def test_no_samples_means_unknown() -> None:
-    assert aggregate_photo_audit([]).model_dump(exclude={"sample_vdp_urls"}) == {
+    assert aggregate_photo_audit([]).model_dump(
+        exclude={"sample_vdp_urls", "sample_photo_urls"}
+    ) == {
         name: None
         for name in (
             "avg_photos_per_vdp",

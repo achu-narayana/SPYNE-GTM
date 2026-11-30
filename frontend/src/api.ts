@@ -24,7 +24,12 @@ export interface LeadDetail {
     avg_photos_per_vdp: number | null; has_360: boolean | null; has_video: boolean | null;
     median_image_width: number | null; median_image_height: number | null;
     vdps_sampled: number | null; vdps_with_photos: number | null; sample_vdp_urls: string[];
+    sample_photo_urls: string[];
   } | null;
+  strategy: {
+    first_email: { key: string; name: string; motion: string; framework: string; why: string; opener_ids: string[]; value_claims: string[]; cta_claim: string | null; cta: string };
+    sequence: { step: number; day: number; motion: string; name: string; goal: string }[];
+  };
   inventory: number | null;
   scoring: { score: number; tier: Tier; coverage: number; disqualified: string | null; reasons: Reason[]; flags: string[] } | null;
   evidence: Evidence[]; persona: string | null; group: string | null;
@@ -39,6 +44,7 @@ export interface DraftDetail extends DraftRow {
   body: string;
   sentences: { text: string; is_courtesy: boolean; evidence_ids: string[]; claim_id: string | null; sources: { id: string; fact: string; url: string | null }[] }[];
   fact_check: string[]; critic: { verdict: string; problems: string[]; model: string | null } | null;
+  strategy: { motion: string; name: string; goal: string; playbook: string | null; framework: string | null; why: string | null } | null;
 }
 
 export interface Summary {

@@ -16,31 +16,75 @@ from spyne_gtm.core.models import utcnow
 from spyne_gtm.crm.base import GtmStage
 from spyne_gtm.outreach.models import DraftContent, Sentence
 from spyne_gtm.outreach.store import OutboxRow
+from spyne_gtm.sales.evidence import Evidence
+
+#: The approved "checklist" offer in config/gtm.yaml, used by the nurture touch.
+CHECKLIST = "C7"
 
 KIND = "followup"
 DAY = 86400.0
 
 
-def followup_draft(step: int, first_subject: str, sender_name: str) -> DraftContent:
+def _fresh_insight(evidence: list[Evidence], used: set[str]) -> Evidence | None:
+    """A fact about the dealer that the first email did not use (for the nurture touch)."""
+    for kind in ("has_video", "has_360", "image_width", "photos_per_vehicle", "inventory_count"):
+        for e in evidence:
+            if e.kind == kind and e.id not in used and not e.flags:
+                if kind in {"has_video", "has_360"} and e.value != "no":
+                    continue
+                return e
+    return None
+
+
+def _insight_sentence(e: Evidence) -> str:
+    return {
+        "has_video": "One more thing I noticed: your vehicle pages do not show a video yet.",
+        "has_360": "One more thing I noticed: your vehicle pages have no 360-degree view yet.",
+        "image_width": f"One more thing I noticed: photos show about {e.value} pixels wide.",
+        "photos_per_vehicle": f"One more thing I noticed: about {e.value} photos per vehicle.",
+        "inventory_count": f"With about {e.value} vehicles listed, that is a lot of photos.",
+    }.get(e.kind, e.fact)
+
+
+def followup_draft(
+    step: int,
+    first_subject: str,
+    sender_name: str,
+    *,
+    evidence: list[Evidence] | None = None,
+    used_ids: set[str] | None = None,
+    booking_url: str | None = None,
+    claims: dict[str, str] | None = None,
+) -> DraftContent:
+    """Step 2 nurtures (a new insight and a useful checklist); step 3 closes politely and
+    leaves a self-serve booking link, so the dealer can come back when it suits them."""
     first = sender_name.split()[0]
     subject = first_subject if first_subject.lower().startswith("re:") else f"Re: {first_subject}"
     if step == 2:
-        sentences = [
-            Sentence(text="Hello,", is_courtesy=True),
-            Sentence(
-                text="Just following up on my earlier note about your vehicle photos.",
-                is_courtesy=True,
-            ),
-            Sentence(
-                text="Typical turnaround is the same day the photos are uploaded.", claim_id="C4"
-            ),
-            Sentence(text="Would a short call be useful?", is_courtesy=True),
-            Sentence(text=f"Best, {first}", is_courtesy=True),
-        ]
+        sentences = [Sentence(text="Hello,", is_courtesy=True)]
+        insight = _fresh_insight(evidence or [], used_ids or set())
+        if insight is not None:
+            sentences.append(Sentence(text=_insight_sentence(insight), evidence_ids=[insight.id]))
+        if claims and CHECKLIST in claims:
+            sentences.append(Sentence(text=claims[CHECKLIST], claim_id=CHECKLIST))
+            sentences.append(Sentence(text="Want me to send it over?", is_courtesy=True))
+        else:
+            sentences.append(Sentence(text="Would a short call be useful?", is_courtesy=True))
+        sentences.append(Sentence(text=f"Best, {first}", is_courtesy=True))
     else:
         sentences = [
             Sentence(text="Hello,", is_courtesy=True),
             Sentence(text="This is my last note on this.", is_courtesy=True),
+        ]
+        if booking_url:
+            sentences.append(
+                Sentence(
+                    text=f"If it is useful later, you can pick a time that suits you: "
+                    f"{booking_url}",
+                    is_courtesy=True,
+                )
+            )
+        sentences += [
             Sentence(
                 text="If the timing is not right, no reply is needed and I will not "
                 "follow up again.",
@@ -85,7 +129,20 @@ async def run_followups(rt: AgentRuntime, *, now: datetime | None = None) -> lis
                 break
             draft_row = await rt.outreach.draft(first.draft_id)
             subject = draft_row.content.subject if draft_row else "Our earlier note"
-            draft = followup_draft(index, subject, rt.settings.sender.name)
+            used = (
+                {i for s in draft_row.content.sentences for i in s.evidence_ids}
+                if draft_row
+                else set()
+            )
+            draft = followup_draft(
+                index,
+                subject,
+                rt.settings.sender.name,
+                evidence=await rt.gtm.leads.evidence(domain),
+                used_ids=used,
+                booking_url=rt.settings.booking_url,
+                claims=rt.settings.claims,
+            )
             config = run_config(rt, thread_id(domain, index, KIND))
             result = await graph.ainvoke(
                 {

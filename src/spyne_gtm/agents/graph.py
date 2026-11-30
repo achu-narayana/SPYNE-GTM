@@ -20,7 +20,7 @@ from langgraph.types import interrupt
 
 from spyne_gtm.agents.critic import critique
 from spyne_gtm.agents.runtime import AgentRuntime
-from spyne_gtm.agents.writer import WriterInput, write_draft
+from spyne_gtm.agents.writer import TEMPLATE_WRITER, WriterInput, template_draft, write_draft
 from spyne_gtm.core.log import get_logger
 from spyne_gtm.crm.base import DEAL_STAGE_FOR, CrmCompany, GtmStage
 from spyne_gtm.memory.store import select_claims
@@ -134,7 +134,17 @@ def build_outbound_graph(rt: AgentRuntime) -> CompiledStateGraph[Any, Any, Any, 
         draft = DraftContent.model_validate(state["draft"])
         evidence = await gtm.leads.evidence(state["domain"])
         problems = check_grounding(draft, evidence, claims)
-        verdict = (state.get("critic") or {}).get("verdict", "unreviewed")
+        writer = state.get("writer", "unknown")
+        critic_result = state.get("critic")
+        if problems and writer != TEMPLATE_WRITER:
+            # The model could not produce a fully sourced email after its retry: use the
+            # template, which follows the same strategy and only states sourced facts.
+            fallback = template_draft(await writer_input(state["domain"], state["tier"]))
+            if not check_grounding(fallback, evidence, claims):
+                log.info("writer.fallback_to_template", domain=state["domain"], model=writer)
+                draft, problems, critic_result = fallback, [], None
+                writer = f"{TEMPLATE_WRITER} (after {writer} failed the fact check)"
+        verdict = (critic_result or {}).get("verdict", "unreviewed")
         if problems:
             status = "rejected_grounding"
         elif verdict == "block":
@@ -144,11 +154,11 @@ def build_outbound_graph(rt: AgentRuntime) -> CompiledStateGraph[Any, Any, Any, 
         row = await rt.outreach.add_draft(
             state["domain"],
             draft,
-            writer=state.get("writer", "unknown"),
+            writer=writer,
             status=status,
             grounding=problems,
             step=state.get("step", 1),
-            critic=state.get("critic"),
+            critic=critic_result,
         )
         await gtm.leads.set_stage(
             state["domain"],
@@ -215,7 +225,10 @@ def booking_urls(rt: AgentRuntime) -> tuple[str, ...]:
 def build_reply_graph(rt: AgentRuntime) -> CompiledStateGraph[Any, Any, Any, Any]:
     async def save(state: OutboundState) -> OutboundState:
         draft = DraftContent.model_validate(state["draft"])
-        problems = check_grounding(draft, [], rt.settings.claims, allowed_urls=booking_urls(rt))
+        evidence = await rt.gtm.leads.evidence(state["domain"])
+        problems = check_grounding(
+            draft, evidence, rt.settings.claims, allowed_urls=booking_urls(rt)
+        )
         row = await rt.outreach.add_draft(
             state["domain"],
             draft,

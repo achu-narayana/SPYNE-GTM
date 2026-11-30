@@ -182,11 +182,37 @@ function LeadPanel({ lead, onDrafted }: { lead: LeadDetail; onDrafted: () => voi
             <dt>Cars in stock</dt><dd>{lead.inventory ?? "not found"}{lead.inventory_urls[0] ? <> · <ExtLink href={lead.inventory_urls[0]} real={lead.real}>inventory page</ExtLink></> : null}</dd>
             {audit.sample_vdp_urls.length ? (<><dt>Vehicle pages checked</dt><dd>{audit.sample_vdp_urls.slice(0, 3).map((u, i) => <span key={u}>{i ? " · " : ""}<ExtLink href={u} real={lead.real}>car {i + 1}</ExtLink></span>)}</dd></>) : null}
           </dl>
-        ) : <p className="muted" style={{ margin: 0 }}>The vehicle pages have not been audited yet.</p>}
+          ) : null}
+        {audit && lead.real ? (
+          audit.sample_photo_urls.length ? (
+            <>
+              <p className="small" style={{ margin: "4px 0 8px" }}>Photos on its site ({audit.sample_photo_urls.length}), each opens the original image:</p>
+              <div className="photo-grid">
+                {audit.sample_photo_urls.map((u, i) => (
+                  <a key={u} href={u} target="_blank" rel="noopener noreferrer" title={u}>
+                    <img src={u} alt={`Vehicle photo ${i + 1} from ${lead.domain}`} loading="lazy" referrerPolicy="no-referrer"
+                      onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
+                    <span>Photo {i + 1}</span>
+                  </a>
+                ))}
+              </div>
+            </>
+          ) : <p className="muted small">No photo links: this site loads its gallery with JavaScript, so open a vehicle page above to see them.</p>
+        ) : null}
+        {!audit ? <p className="muted" style={{ margin: 0 }}>The vehicle pages have not been audited yet.</p> : null}
       </Section>
 
       <Section title="Personalised email">
-        <p style={{ margin: "0 0 8px" }}>Written from this dealer's own evidence above (photos, stock, hiring, website), checked by the fact check and a critic, then sent to you for approval.</p>
+        <p style={{ margin: "0 0 8px" }}>Written from this dealer's own evidence above, checked by the fact check and a critic, then sent to you for approval.</p>
+        <div className="strategy">
+          <div><span className="pill blue">Outbound</span> <b>{lead.strategy.first_email.name}</b> <span className="muted">· {lead.strategy.first_email.framework}</span></div>
+          <p className="small" style={{ margin: "6px 0 0" }}>{lead.strategy.first_email.why}</p>
+          <ol className="sequence">
+            {lead.strategy.sequence.map((s) => (
+              <li key={s.step}><span className={`pill ${s.motion === "inbound" ? "green" : "blue"}`}>{s.motion}</span> Day {s.day}: <b>{s.name}</b> <span className="muted">· {s.goal}</span></li>
+            ))}
+          </ol>
+        </div>
         <dl className="kv"><dt>Would go to</dt><dd>{lead.sending.to ?? <span className="muted">no company email, so it cannot be sent</span>}</dd></dl>
         <p className={`notice ${lead.sending.allowed ? "ok" : ""}`} style={{ marginTop: 0 }}>{lead.sending.note}</p>
         <div className="decision">

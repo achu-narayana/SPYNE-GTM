@@ -90,6 +90,13 @@ function DraftPanel({ draft, onDone }: { draft: DraftDetail; onDone: (n: { ok: b
         <span className="pill" style={{ marginLeft: "auto" }}>{draft.status.replace(/_/g, " ")}</span>
       </div>
       <h3>{draft.subject}</h3>
+      {draft.strategy ? (
+        <p className="small" style={{ margin: "0 0 10px" }}>
+          <span className={`pill ${draft.strategy.motion === "inbound" ? "green" : "blue"}`}>{draft.strategy.motion}</span>{" "}
+          <b>{draft.strategy.playbook ?? draft.strategy.name}</b>{draft.strategy.framework ? <span className="muted"> · {draft.strategy.framework}</span> : <span className="muted"> · {draft.strategy.goal}</span>}
+          {draft.strategy.why ? <><br /><span className="muted">{draft.strategy.why}</span></> : null}
+        </p>
+      ) : null}
       {editing ? (
         <textarea className="editor" value={text} onChange={(e) => setText(e.target.value)} aria-label="Edit draft as JSON" />
       ) : (

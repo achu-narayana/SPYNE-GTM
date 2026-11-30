@@ -33,6 +33,7 @@ from spyne_gtm.agents.automation import (
     save_settings,
 )
 from spyne_gtm.agents.runtime import AgentRuntime, agent_runtime
+from spyne_gtm.agents.strategy import choose_playbook, sequence_step
 from spyne_gtm.api.auth import Auth, install_auth
 from spyne_gtm.core.config import AppConfig, load_config
 from spyne_gtm.core.log import configure_logging, get_logger
@@ -212,6 +213,8 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
             sendable = is_reserved_domain(domain)
             recipient = choose_recipient(company, rt.gtm.guard) if sendable else None
             mailboxes = [e for e in company.emails if rt.gtm.guard.is_generic_email(e)]
+            evidence = await rt.gtm.leads.evidence(domain)
+            days = [0, *rt.settings.followups.days]
             return {
                 "domain": domain,
                 "name": company.name,
@@ -243,7 +246,14 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
                 "photo_audit": company.photo_audit.model_dump() if company.photo_audit else None,
                 "inventory": company.inventory_count,
                 "scoring": score.model_dump() if score else None,
-                "evidence": [e.model_dump() for e in await rt.gtm.leads.evidence(domain)],
+                "evidence": [e.model_dump() for e in evidence],
+                "strategy": {
+                    "first_email": choose_playbook(evidence).as_dict(),
+                    "sequence": [
+                        {"step": i + 1, "day": day, **sequence_step(i + 1)}
+                        for i, day in enumerate(days[:3])
+                    ],
+                },
                 "persona": persona.audience if persona else None,
                 "group": group.group_name if group else None,
                 "signals": [
@@ -296,8 +306,11 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
             row = await rt.outreach.draft(draft_id)
             if row is None:
                 raise LookupError(f"no draft {draft_id}")
-            evidence = {e.id: e for e in await rt.gtm.leads.evidence(row.domain)}
+            facts = await rt.gtm.leads.evidence(row.domain)
+            evidence = {e.id: e for e in facts}
             content = row.content
+            step = sequence_step(row.step)
+            playbook = choose_playbook(facts) if row.kind == "outbound" else None
             return {
                 "id": row.id,
                 "domain": row.domain,
@@ -329,6 +342,14 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
                     }
                     for s in content.sentences
                 ],
+                "strategy": {
+                    **step,
+                    "playbook": playbook.name if playbook else None,
+                    "framework": playbook.framework if playbook else None,
+                    "why": playbook.why if playbook else None,
+                }
+                if row.kind in {"outbound", "followup"}
+                else None,
                 "fact_check": json.loads(row.grounding_json),
                 "critic": json.loads(row.critic_json) if row.critic_json else None,
             }
