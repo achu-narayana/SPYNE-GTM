@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,8 +42,14 @@ def stage(work: Path) -> None:
         shutil.copy2(ROOT / name, target)
     # Free Gradio Space: app.py starts our server; the website is built here and sent
     # with the files, because the Space only installs Python packages.
-    for extra in ("README.md", "app.py", "requirements.txt", "packages.txt"):
+    for extra in ("README.md", "app.py", "packages.txt"):
         shutil.copy2(ROOT / "deploy" / "huggingface" / extra, work / extra)
+    # The Space installs requirements.txt before our code is copied in, so "." cannot be
+    # installed: list the real dependencies from pyproject.toml instead.
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    extras = project["optional-dependencies"]
+    deps = [*project["dependencies"], *extras["agents"], *extras["api"]]
+    (work / "requirements.txt").write_text("\n".join(deps) + "\n", encoding="utf-8")
     (work / "Dockerfile").unlink(missing_ok=True)
     npm = shutil.which("npm")
     if npm is None:
