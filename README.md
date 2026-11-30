@@ -282,6 +282,24 @@ For the outreach stage: load opt-outs into the do-not-contact list (or replace t
 `DoNotContact` hook with your CRM), record where each contact came from (`provenance`), and
 delete data you no longer need.
 
+## Deploying (free: Render + Vercel)
+
+The website goes on Vercel and the API on Render. Vercel forwards `/api/*` to Render
+([frontend/vercel.json](frontend/vercel.json)), so the browser sees one site and the sign-in
+cookie works.
+
+1. **Render:** New, then Blueprint, then pick this repository. It reads
+   [render.yaml](render.yaml). Enter `GTM_APP_PASSWORD` (required), `GROQ_API_KEY` and
+   `GEMINI_API_KEY` when asked. Check the service address is
+   `https://spyne-gtm-api.onrender.com`; if Render chose another, put it in
+   `frontend/vercel.json`.
+2. **Vercel:** Add New, then Project, then import this repository and set the Root Directory
+   to `frontend`. Deploy.
+
+Limits of the free plans: the API sleeps after 15 minutes idle (the first visit takes about
+a minute), its data resets to the demo dealers on each restart or deploy, and live website
+audits are off (no browser in 512 MB). No email is sent from the hosted copy.
+
 ## Development
 
 ```powershell

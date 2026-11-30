@@ -181,3 +181,14 @@ def test_serve_refuses_public_host_without_password(config_dir: Path) -> None:
     )
     assert result.exit_code == 2
     assert "GTM_APP_PASSWORD" in result.output
+
+
+def test_live_audit_can_be_switched_off(
+    config_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GTM_DATABASE_URL", f"sqlite+aiosqlite:///{(tmp_path / 'g.db').as_posix()}")
+    monkeypatch.setenv("GTM_LIVE_AUDIT", "off")
+    client = TestClient(create_app(config_dir))
+    response = client.post("/api/audit", json={"url": "example.com"})
+    assert response.status_code == 503
+    assert "switched off" in response.json()["detail"]

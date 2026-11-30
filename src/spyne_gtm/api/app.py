@@ -7,6 +7,7 @@ what is written, and drafts still need approval. Nothing here can send real emai
 
 import asyncio
 import json
+import os
 import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -438,6 +439,9 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
 
     @app.post("/api/audit")
     async def start_audit(body: AuditRequest) -> dict[str, Any]:
+        if os.environ.get("GTM_LIVE_AUDIT", "on").lower() == "off":
+            # Small hosts (e.g. a free 512 MB server) cannot run the browser an audit needs.
+            raise HTTPException(503, "live audits are switched off on this server")
         cfg = state.config()
         try:
             domain = normalize_domain(body.url)

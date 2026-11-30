@@ -1,0 +1,33 @@
+# Render Blueprint: the backend API on Render's free web service.
+# The website is on Vercel (frontend/vercel.json), which forwards /api/* to this service.
+services:
+  - type: web
+    name: spyne-gtm-api
+    runtime: python
+    plan: free
+    buildCommand: pip install ".[agents,api]"
+    startCommand: python deploy/render/start.py
+    healthCheckPath: /api/session
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.3
+      - key: GTM_LOG_LEVEL
+        value: WARNING
+      # The free instance has 512 MB and no browser: live website audits are off.
+      - key: GTM_LIVE_AUDIT
+        value: "off"
+      # Requests arrive through Render's proxy (and Vercel's); trust their client address
+      # header so the sign-in attempt limit counts each visitor separately.
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+      # Keeps people signed in across restarts.
+      - key: GTM_SESSION_SECRET
+        generateValue: true
+      # Set these yourself in the Render dashboard (never in this file).
+      - key: GTM_APP_PASSWORD
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
