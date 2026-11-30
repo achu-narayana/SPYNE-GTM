@@ -5,11 +5,9 @@
 
 Needs HF_TOKEN (a write token) in .env. Only files tracked by git are sent, so .env and data/
 never leave the machine. The Space gets deploy/huggingface/README.md as its README (it holds
-the Space settings). The token is passed to git through the environment, never on the
-command line or in output.
+the Space settings). Files are uploaded with huggingface_hub; the token is never printed.
 """
 
-import os
 import shutil
 import subprocess
 import sys
@@ -21,7 +19,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def run(args: list[str], cwd: Path, env: dict[str, str] | None = None) -> str:
     # Fixed git commands built in this file; no shell, no outside input.
-    result = subprocess.run(args, cwd=cwd, env=env, capture_output=True, text=True, check=False)  # noqa: S603
+    try:
+        result = subprocess.run(  # noqa: S603
+            args, cwd=cwd, env=env, capture_output=True, text=True, check=False, timeout=600
+        )
+    except subprocess.TimeoutExpired:
+        sys.exit(f"{args[0]} {args[1]} took over 10 minutes; stopped")
     if result.returncode != 0:
         sys.exit(f"{args[0]} {args[1]} failed:\n{result.stderr.strip()[-800:]}")
     return result.stdout
@@ -63,37 +66,21 @@ def main() -> None:
     token = (dotenv_values(ROOT / ".env").get("HF_TOKEN") or "").strip()
     if not token:
         sys.exit("Set HF_TOKEN (a write token from huggingface.co/settings/tokens) in .env")
+    from huggingface_hub import HfApi
+
+    api = HfApi(token=token)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         stage(work)
-        env = {
-            **os.environ,
-            "GIT_CONFIG_COUNT": "1",
-            "GIT_CONFIG_KEY_0": "http.extraHeader",
-            "GIT_CONFIG_VALUE_0": f"Authorization: Bearer {token}",
-            "GIT_TERMINAL_PROMPT": "0",
-        }
-        run(["git", "init", "-q", "-b", "main"], work)
-        # -f: the copied .gitignore would otherwise skip the built website.
-        run(["git", "add", "-A", "-f"], work)
-        name = run(["git", "config", "--global", "user.name"], ROOT).strip()
-        email = run(["git", "config", "--global", "user.email"], ROOT).strip()
-        run(
-            [
-                "git",
-                "-c",
-                f"user.name={name}",
-                "-c",
-                f"user.email={email}",
-                "commit",
-                "-q",
-                "-m",
-                "Deploy Spyne GTM platform",
-            ],
-            work,
+        # Replaces the Space's files with the staged ones (old files are removed).
+        api.upload_folder(
+            folder_path=work,
+            repo_id=space,
+            repo_type="space",
+            commit_message="Deploy Spyne GTM platform",
+            delete_patterns="*",
         )
-        url = f"https://huggingface.co/spaces/{space}"
-        run(["git", "push", "--force", url, "main"], work, env)
+    url = f"https://huggingface.co/spaces/{space}"
     print(f"Pushed. The Space builds now: {url}  (app: https://{space.replace('/', '-')}.hf.space)")
 
 
