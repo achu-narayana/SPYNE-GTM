@@ -1,0 +1,96 @@
+# Secrets do not belong here. Use .env.
+
+# Replace CONTACT-NOT-SET with a URL or business mailbox before crawling real sites.
+user_agent: "SpyneGTMBot/0.1 (+CONTACT-NOT-SET)"
+database_url: "sqlite+aiosqlite:///data/gtm.db"   # relative to the project root
+
+logging:
+  level: INFO
+  json: true
+
+llm:
+  enabled: true                 # calls happen only when an API key is set
+  provider: "anthropic/claude-opus-5-5"   # LiteLLM form: provider/model
+  max_tokens: 16000
+  max_spend_usd_per_run: 5.0
+  max_input_chars: 40000        # longer pages are truncated before the call
+  # USD per million tokens [input, output]. A model without a price is not called.
+  prices:
+    "anthropic/claude-opus-5-5": [4.0, 20.0]
+    "anthropic/claude-haiku-5-5": [0.1, 0.5]
+
+proxy:
+  enabled: false                # the proxy URL comes from GTM_PROXY_URL
+
+cache:
+  url_ttl_seconds: 86400
+  llm_ttl_seconds: 2592000
+
+retention_days:
+  raw_documents: 30
+  signals: 365
+  contacts: 180
+  companies: 365
+  jobs: 90
+  purge_on_start: true          # delete expired records whenever a command starts
+
+crawl:
+  concurrency: 5
+  max_depth: 2
+  max_pages_per_domain: 40
+  vdp_sample_size: 5
+  page_timeout_ms: 60000
+  scroll_delay_seconds: 1.0     # 0.4 lost lazy-loaded items in testing
+  scroll_max_steps: 30
+  settle_seconds: 0.5           # pause after the page is ready, before scripts run
+  profile_dir: null             # persistent browser profile, when a flow needs state
+
+playwright:                     # fallback for incomplete pages
+  enabled: true
+  network_idle_ms: 10000        # longest wait for the network to go quiet
+  scroll_delay_seconds: 2.0
+  scroll_max_steps: 40
+
+stealth:
+  domains: []                   # only domains you have permission to crawl this way;
+                                # they go straight to the stealth-enabled Playwright
+
+agent_reach:
+  timeout_seconds: 60
+  burner_channels: []           # channels set up with a burner login in an isolated profile
+
+compliance:
+  domain_blocklist: []
+  domain_allowlist: []          # when non-empty, only these domains are fetched directly
+  do_not_contact_file: null     # one email, domain or "name:Full Name" per line
+  # An email is kept only if every part of its local part is listed here.
+  generic_mailboxes:
+    - accounts
+    - admin
+    - bdc
+    - careers
+    - contact
+    - contactus
+    - customercare
+    - customerservice
+    - enquiries
+    - finance
+    - hello
+    - help
+    - hr
+    - info
+    - inquiries
+    - internet
+    - internetsales
+    - inventory
+    - jobs
+    - leads
+    - marketing
+    - office
+    - parts
+    - sales
+    - service
+    - support
+    - team
+    - used
+    - webmaster

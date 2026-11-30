@@ -1,0 +1,23 @@
+{
+ "schema_version": 1,
+ "ok": false,
+ "channel": "reddit",
+ "action": "search",
+ "backend": null,
+ "items": [],
+ "meta": {
+  "elapsed_ms": 610,
+  "attempts": [
+   {
+    "backend": "public-web/exa",
+    "result": "RATE_LIMITED",
+    "message": "Exa: You've hit Exa's free MCP rate limit. Create a free Exa account to get your own usage allowance and rate limits. No payment method required.\n\nFix: Create API key at https://dashboard.exa.ai/api-keys , and then update Exa MCP URL to this https://mcp.exa.ai/mcp?exaApiKey=YOUR_EXA_API_KEY"
+   }
+  ]
+ },
+ "error": {
+  "code": "RATE_LIMITED",
+  "message": "Exa: You've hit Exa's free MCP rate limit. Create a free Exa account to get your own usage allowance and rate limits. No payment method required.\n\nFix: Create API key at https://dashboard.exa.ai/api-keys , and then update Exa MCP URL to this https://mcp.exa.ai/mcp?exaApiKey=YOUR_EXA_API_KEY",
+  "hint": "Exa's hosted search limit was reached. Use the agent's built-in web search or wait before retrying."
+ }
+}

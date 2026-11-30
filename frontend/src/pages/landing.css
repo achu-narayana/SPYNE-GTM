@@ -1,0 +1,72 @@
+.hero { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; min-height: calc(100vh - 200px); gap: 32px; padding-block: 48px; }
+.hero h1 { margin-bottom: 48px; }
+.hero-last { position: relative; display: inline-block; }
+.hero-plane { position: absolute; right: -54px; top: -26px; }
+.hero-art { min-width: 0; }
+
+.stack-strip { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px 32px; padding: 24px 0 72px; }
+.stack-strip span { font: 400 22px var(--font-display); color: #9097a0; letter-spacing: -0.01em; }
+
+.stats { display: flex; justify-content: center; align-items: center; gap: 18px; flex-wrap: wrap; padding: 64px 0 120px; }
+
+.problem { display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; margin-bottom: 120px; }
+.problem h2 { position: sticky; top: 120px; align-self: start; }
+.problem-plane { width: 56px; margin-bottom: 8px; }
+
+.feature { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; margin-bottom: 24px; min-height: 640px; }
+.feature-copy h2 { margin-bottom: 28px; }
+.feature-ui { display: flex; flex-direction: column; gap: 12px; }
+.row-main { display: flex; flex-direction: column; min-width: 0; }
+.row-main b { font-weight: 500; }
+.row-main .muted { font-size: 12px; }
+.row-card .chip, .row-card .pill, .row-card .tier { margin-left: auto; }
+.row-card.compact { border-radius: 999px; }
+
+.why { display: flex; flex-direction: column; gap: 10px; }
+.why-head { display: flex; align-items: center; gap: 12px; }
+.why-head .pill { margin-left: auto; }
+.why h4 { margin: 6px 0 0; font-weight: 500; }
+.why ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 10px; }
+.why li div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+.email { display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.55; }
+.email-head { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.email-head .pill { margin-left: auto; }
+.email p { margin: 0; }
+.email .fact { background: rgba(39, 95, 206, 0.06); border-radius: 8px; padding: 4px 8px; margin-inline: -8px; }
+.cite { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--blue); color: #fff; font-size: 11px; line-height: 18px; vertical-align: 2px; }
+.small { font-size: 12px; margin: 8px 0 0; }
+
+.gates { display: flex; flex-direction: column; gap: 8px; }
+.gate { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: rgba(255, 255, 255, 0.7); border-radius: 12px; }
+.check { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ok); color: #fff; font-size: 12px; }
+
+.workflow { padding: 120px 0 80px; }
+.workflow h2 { margin-bottom: 40px; }
+.steps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; margin-bottom: 24px; }
+.step { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 20px; background: #f1f3f5; min-height: 150px; }
+.step-n { font: 300 28px var(--font-display); color: var(--blue); }
+.step b { font-weight: 500; }
+code { font-family: ui-monospace, Consolas, monospace; background: #eef0f2; padding: 1px 6px; border-radius: 6px; }
+
+.faq { display: grid; grid-template-columns: 1fr 2fr; gap: 48px; padding: 80px 0 120px; }
+.faq-item { border-top: 1px solid var(--line); }
+.faq-item button { width: 100%; display: flex; justify-content: space-between; background: none; border: 0; padding: 22px 0; font: 400 22px var(--font-text); color: var(--ink); text-align: left; }
+.faq-item p { margin: 0 0 24px; color: var(--muted); }
+
+.footer { background: #101418; color: #e6e9ec; border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: 80px 0 32px; }
+.footer h2 { color: #fff; margin-bottom: 28px; }
+.footer-inner { display: flex; justify-content: space-between; gap: 40px; flex-wrap: wrap; }
+.footer-cols { display: flex; gap: 64px; }
+.footer-cols div { display: flex; flex-direction: column; gap: 10px; }
+.footer-cols a { color: #aab1b8; }
+.footer-cols a:hover { color: #fff; }
+.footer-note { margin-top: 64px; color: #7d858d; }
+
+@media (max-width: 1000px) {
+  .hero, .feature, .problem, .faq { grid-template-columns: 1fr; }
+  .hero-plane { right: -48px; width: 52px; }
+  .glass-stack { height: 300px; }
+  .steps { grid-template-columns: repeat(2, 1fr); }
+  .problem h2 { position: static; }
+}

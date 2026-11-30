@@ -1,0 +1,17 @@
+# Dealers publicly named as Spyne customers (spyne.ai, 2026-11-30). Excluded from outreach.
+royalfamilymotors.com  # Royal Family Motors
+donhewlett.com  # Don Hewlett Chevrolet Buick
+feldmannimports.com  # Feldmann Imports
+paragonhonda.com  # Paragon Honda
+acurabymcgrath.com  # McGrath Acura of Westmont
+bobkingmazda.com  # Bob King Mazda
+midwestautogroup.com  # Midwest Dealer Group
+patriotsubaru.com  # Patriot Subaru
+rundeautogroup.com  # Runde Auto Group
+asburyauto.com  # Asbury Automotive Group
+claycooley.com  # Clay Cooley Auto Group
+russdarrow.com  # Darrow Automotive Group
+performanceautomotive.com  # Performance Automotive Network
+flexicar.es  # Flexicar
+carsa.co.uk  # Carsa
+vanmossel.nl  # Van Mossel

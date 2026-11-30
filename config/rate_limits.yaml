@@ -1,0 +1,20 @@
+# Per-domain politeness. Overrides replace only the keys they name.
+default:
+  requests_per_minute: 20
+  burst: 2
+  jitter_seconds: [0.5, 2.0]
+  max_retries: 3
+  backoff_base_seconds: 2.0
+  backoff_max_seconds: 120.0
+  breaker_failure_threshold: 5   # consecutive rate limits, server errors, timeouts
+  breaker_block_threshold: 2     # consecutive 401, 403 or challenge pages
+  breaker_cooldown_seconds: 900
+
+domains: {}            # example.com: { requests_per_minute: 6 }
+
+sources:
+  search:   { requests_per_minute: 10 }
+  reddit:   { requests_per_minute: 6 }
+  linkedin: { requests_per_minute: 4, max_retries: 1 }
+  facebook: { requests_per_minute: 4, max_retries: 1 }
+  youtube:  { requests_per_minute: 4, max_retries: 1 }

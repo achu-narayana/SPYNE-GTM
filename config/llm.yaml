@@ -1,0 +1,52 @@
+# Model providers for the agents. All speak the OpenAI chat format.
+# Limits are conservative free-tier figures from public pages (2026-11-30). Check your own
+# account's limit page and lower or raise them here. Model ids change often:
+# `gtm llm check` shows which ones answer.
+
+max_output_tokens: 1500
+timeout_seconds: 60
+# Longest pause the router will sit out when only a per-minute limit blocks every model.
+max_wait_seconds: 65
+cache_ttl_seconds: 604800
+
+providers:
+  groq:
+    base_url: https://api.groq.com/openai/v1
+    api_key: groq_api_key
+    limits: {requests_per_minute: 30, requests_per_day: 1000, tokens_per_minute: 8000, tokens_per_day: 200000}
+  openrouter:
+    base_url: https://openrouter.ai/api/v1
+    api_key: openrouter_api_key
+    # One allowance shared by every free model on the account.
+    shared_limits: true
+    limits: {requests_per_minute: 20, requests_per_day: 50}
+  gemini:
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai/
+    api_key: gemini_api_key
+    limits: {requests_per_minute: 10, requests_per_day: 200}
+  # Your own server (vLLM serving an open or fine-tuned model). Never tested here: no GPU.
+  # Set GTM_VLLM_BASE_URL and enabled: true to use it.
+  vllm:
+    enabled: false
+    base_url_from: vllm_base_url
+    limits: {}
+
+# Tried in order. A model with no key, no allowance left or a bad answer is skipped.
+routes:
+  write:
+    - {provider: groq, model: openai/gpt-oss-120b, reasoning_effort: low, max_output_tokens: 3000}
+    - {provider: groq, model: qwen/qwen3.8-27b}
+    - {provider: gemini, model: gemini-flash-lite-latest}
+    - {provider: openrouter, model: "google/gemma-4-31b-it:free"}
+  critique:
+    - {provider: groq, model: openai/gpt-oss-20b, reasoning_effort: low, max_output_tokens: 2000}
+    - {provider: gemini, model: gemini-flash-lite-latest}
+    - {provider: openrouter, model: "google/gemma-4-26b-a4b-it:free"}
+  classify_reply:
+    - {provider: groq, model: openai/gpt-oss-20b, reasoning_effort: low, max_output_tokens: 2000}
+    - {provider: gemini, model: gemini-flash-lite-latest}
+    - {provider: openrouter, model: "google/gemma-4-26b-a4b-it:free"}
+  draft_reply:
+    - {provider: groq, model: openai/gpt-oss-120b, reasoning_effort: low, max_output_tokens: 3000}
+    - {provider: gemini, model: gemini-flash-lite-latest}
+    - {provider: openrouter, model: "google/gemma-4-31b-it:free"}

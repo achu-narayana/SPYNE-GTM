@@ -1,0 +1,13 @@
+# tos_risk: low | medium | high. "high" needs --allow-high-risk.
+# linkedin, instagram, facebook and twitter cannot be rated below high.
+sources:
+  web:       { enabled: true, tos_risk: low,    respect_robots: true }
+  search:    { enabled: true, tos_risk: low,    respect_robots: true }
+  github:    { enabled: true, tos_risk: low,    respect_robots: true }
+  youtube:   { enabled: true, tos_risk: medium, respect_robots: true }
+  reddit:    { enabled: true, tos_risk: medium, respect_robots: true }
+  linkedin:  { enabled: true, tos_risk: high,   respect_robots: true }
+  facebook:  { enabled: true, tos_risk: high,   respect_robots: true, experimental: true }
+  # No usable public route in testing.
+  twitter:   { enabled: false, tos_risk: high,  respect_robots: true, experimental: true }
+  instagram: { enabled: false, tos_risk: high,  respect_robots: true, experimental: true }

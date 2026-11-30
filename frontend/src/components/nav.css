@@ -1,0 +1,33 @@
+.nav {
+  position: sticky; top: 0; z-index: 20;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(14px);
+}
+.nav-inner { display: flex; align-items: center; gap: 40px; height: 88px; }
+.nav.app .nav-inner { height: 72px; }
+.logo { display: inline-flex; align-items: center; gap: 12px; }
+.logo-mark {
+  position: relative; display: grid; place-items: center; width: 32px; height: 32px;
+  border-radius: 6px; background: #22272b; color: #fff; font: 400 20px var(--font-display);
+}
+.logo-mark i { position: absolute; right: 7px; top: 7px; bottom: 7px; width: 1.5px; background: #8fa9e8; }
+.logo-word { font: 400 20px var(--font-text); letter-spacing: -0.01em; color: var(--ink); }
+.nav-links { display: flex; gap: 36px; color: var(--ink-2); }
+.nav-links a:hover { color: var(--ink); }
+.nav-actions { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.app-tabs { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+.app-tabs a {
+  padding: 8px 14px; border-radius: 999px; color: var(--ink-2); display: inline-flex; gap: 6px;
+  align-items: center;
+}
+.app-tabs a:hover { background: rgba(6, 26, 40, 0.05); }
+.app-tabs a.active { background: var(--ink); color: #fff; }
+.app-tabs .count {
+  min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--blue); color: #fff;
+  font-size: 11px; line-height: 18px; text-align: center;
+}
+@media (max-width: 900px) {
+  .nav-links { display: none; }
+  .nav-inner { gap: 16px; height: auto; padding-block: 14px; flex-wrap: wrap; }
+  .app-tabs { margin-left: 0; width: 100%; overflow-x: auto; flex-wrap: nowrap; }
+}

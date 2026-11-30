@@ -1,0 +1,28 @@
+# Technology fingerprints, matched against script, iframe, image and network URLs.
+#
+# These entries come from general knowledge and have NOT been checked against live
+# pages. Set "verified: true" only after seeing the pattern on a real site.
+# Vendors listed in icp.yaml (photo_vendors, competitors) are matched by name too.
+#
+# hosts:         the host equals this domain or is a subdomain of it
+# url_contains:  substring of a resource URL
+# html_contains: substring of the page source (use only for distinctive markers)
+fingerprints:
+  - { name: WordPress,       category: cms,             url_contains: ["/wp-content/", "/wp-includes/"] }
+  - { name: Wix,             category: cms,             hosts: [wixstatic.com, parastorage.com] }
+  - { name: Squarespace,     category: cms,             hosts: [squarespace.com, squarespace-cdn.com] }
+  - { name: Dealer.com,      category: dealer_platform, hosts: [dealer.com] }
+  - { name: DealerOn,        category: dealer_platform, hosts: [dealeron.com] }
+  - { name: Dealer Inspire,  category: dealer_platform, hosts: [dealerinspire.com] }
+  - { name: Impel (SpinCar), category: spin_360,        hosts: [spincar.com, impel.io] }
+  - { name: Glo3D,           category: spin_360,        hosts: [glo3d.net] }
+  - { name: EVOX Images,     category: photo_vendor,    hosts: [evoximages.com] }
+  - { name: Spyne,           category: photo_vendor,    hosts: [spyne.ai, spyne.co] }
+  - { name: Dealer Image Pro, category: photo_vendor,   hosts: [dealerimagepro.com] }
+  - { name: HomeNet IOL,     category: photo_vendor,    hosts: [homenetiol.com] }
+  - { name: Carcutter,       category: photo_vendor,    hosts: [carcutter.com] }
+  - { name: Flick Fusion,    category: video,           hosts: [flickfusion.com] }
+  - { name: LESA,            category: video,           hosts: [lesautomotive.com] }
+  - { name: YouTube,         category: video,           hosts: [youtube.com, youtube-nocookie.com] }
+  - { name: Vimeo,           category: video,           hosts: [vimeo.com] }
+  - { name: Google Tag Manager, category: analytics,    url_contains: ["googletagmanager.com/gtm.js"] }

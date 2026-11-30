@@ -1,0 +1,17 @@
+{
+ "schema_version": 1,
+ "ok": false,
+ "channel": "linkedin",
+ "action": "jobs",
+ "backend": null,
+ "items": [],
+ "meta": {
+  "elapsed_ms": 31,
+  "attempts": []
+ },
+ "error": {
+  "code": "RATE_LIMITED",
+  "message": "Platform reported a rate limit",
+  "hint": "Wait 3598 seconds before retrying this channel."
+ }
+}

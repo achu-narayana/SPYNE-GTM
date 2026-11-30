@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Used Inventory</title></head>
+<body>
+<h1>Used Inventory</h1>
+<p>Browse our synthetic used vehicles. Cards load as you scroll and when you ask for more.</p>
+<div id="cards"></div>
+<button type="button" id="more">Load more</button>
+<form action="/submitted"><button type="submit">Show more offers</button></form>
+<script>
+  let total = 0;
+  function add(count, limit) {
+    for (let i = 0; i < count && total < limit; i++, total++) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.style.height = '400px';
+      card.innerHTML = `<a href="/used/2021-honda-civic-${total}">2021 Honda Civic ${total}</a>`;
+      document.getElementById('cards').appendChild(card);
+    }
+  }
+  // 20 cards arrive by scrolling; 8 more only through the button.
+  setTimeout(() => { add(5, 20); fetch('/api/inventory'); }, 300);
+  addEventListener('scroll', () => {
+    if (innerHeight + scrollY >= document.body.scrollHeight - 200) add(5, 20);
+  });
+  document.getElementById('more').addEventListener('click', (e) => {
+    if (total >= 20) { add(8, 28); e.target.remove(); }
+  });
+</script>
+</body>
+</html>

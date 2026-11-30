@@ -1,0 +1,17 @@
+{
+  "name": "schema_org_vehicle_microdata",
+  "page_types": ["inventory", "vdp"],
+  "detect": ["schema.org/vehicle", "schema.org/car\""],
+  "verified_on": null,
+  "schema": {
+    "name": "vehicles",
+    "baseSelector": "[itemtype$='schema.org/Vehicle'], [itemtype$='schema.org/Car']",
+    "fields": [
+      { "name": "title", "selector": "[itemprop='name']", "type": "text" },
+      { "name": "vin", "selector": "[itemprop='vehicleIdentificationNumber']", "type": "text" },
+      { "name": "price", "selector": "[itemprop='price']", "type": "attribute", "attribute": "content" },
+      { "name": "url", "selector": "a[itemprop='url']", "type": "attribute", "attribute": "href" },
+      { "name": "image", "selector": "img[itemprop='image']", "type": "attribute", "attribute": "src" }
+    ]
+  }
+}

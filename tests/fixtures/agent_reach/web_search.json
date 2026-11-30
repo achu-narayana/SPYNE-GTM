@@ -1,0 +1,58 @@
+{
+ "schema_version": 1,
+ "ok": true,
+ "channel": "web",
+ "action": "search",
+ "backend": "exa",
+ "items": [
+  {
+   "title": "Recorded title 1",
+   "url": "https://www.example-vendor.com/article-1",
+   "author": null,
+   "published_at": "2026-10-16T01:23:28.000Z",
+   "text": "Recorded text 1, replaced.",
+   "raw": {
+    "title": null,
+    "url": null,
+    "published": null,
+    "author": null
+   }
+  },
+  {
+   "title": "Recorded title 2",
+   "url": "https://www.example-vendor.com/article-2",
+   "author": null,
+   "published_at": "2026-11-14T22:22:14.000Z",
+   "text": "Recorded text 2, replaced.",
+   "raw": {
+    "title": null,
+    "url": null,
+    "published": null,
+    "author": null
+   }
+  },
+  {
+   "title": "Recorded title 3",
+   "url": "https://www.example-vendor.com/article-3",
+   "author": null,
+   "published_at": null,
+   "text": "Recorded text 3, replaced.",
+   "raw": {
+    "title": null,
+    "url": null,
+    "published": null,
+    "author": null
+   }
+  }
+ ],
+ "meta": {
+  "elapsed_ms": 937,
+  "attempts": [
+   {
+    "backend": "exa",
+    "result": "ok"
+   }
+  ]
+ },
+ "error": null
+}

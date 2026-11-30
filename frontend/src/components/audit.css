@@ -1,0 +1,35 @@
+.audit-box {
+  width: min(464px, 100%); background: #e6e9fb; border-radius: 22px; padding: 0 8px 8px;
+}
+.audit-tabs { display: flex; }
+.audit-tabs button {
+  display: inline-flex; align-items: center; gap: 10px; border: 0; background: transparent;
+  padding: 14px 18px 12px; border-radius: 18px 18px 0 0; color: var(--ink-2); font-weight: 500;
+}
+.audit-tabs button.on { background: #eef0fc; color: var(--ink); }
+.audit-input {
+  display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 14px;
+  padding: 6px 6px 6px 16px; box-shadow: 0 1px 2px rgba(6, 26, 40, 0.06);
+}
+.audit-input svg { width: 18px; color: var(--blue); flex: none; }
+.audit-input input { border: 0; padding: 12px 0; outline: none; background: transparent; }
+.audit-input input:focus { outline: none; }
+.audit-input .btn { width: 48px; height: 48px; justify-content: center; border-radius: 10px; font-size: 18px; }
+.audit-input.demo { justify-content: space-between; padding: 10px 10px 10px 16px; color: var(--muted); }
+.audit-input.demo .btn { width: auto; height: auto; }
+.audit-error { color: var(--bad); margin: 10px 8px 2px; }
+.audit-progress { background: #fff; border-radius: 14px; margin-top: 8px; padding: 14px 16px; }
+.audit-head { display: flex; align-items: center; gap: 10px; }
+.audit-head .muted { margin-left: auto; font-size: 12px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+.dot.running { background: var(--blue); animation: pulse 1.2s ease-in-out infinite; }
+.dot.done { background: var(--ok); }
+.dot.failed { background: var(--bad); }
+@keyframes pulse { 50% { opacity: 0.3; transform: scale(1.6); } }
+.audit-progress ol { margin: 10px 0 0; padding-left: 20px; color: var(--muted); }
+.audit-progress li { padding: 2px 0; }
+.audit-progress li.now { color: var(--ink); }
+.audit-progress li.now::after { content: " …"; animation: pulse 1.2s infinite; }
+.audit-result { display: flex; gap: 12px; align-items: flex-start; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.audit-result ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
+.audit-result .btn { margin-left: auto; }

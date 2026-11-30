@@ -1,0 +1,132 @@
+"""The platform API: read endpoints, approvals through the safety gate, controls and audits."""
+
+import asyncio
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from spyne_gtm.agents.campaign import run_campaign
+from spyne_gtm.agents.runtime import agent_runtime
+from spyne_gtm.api.app import create_app
+from spyne_gtm.core.config import load_config
+
+PROJECT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture
+def client(config_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
+    monkeypatch.setenv("GTM_DATABASE_URL", f"sqlite+aiosqlite:///{(tmp_path / 'g.db').as_posix()}")
+    monkeypatch.setenv("GTM_OUTBOX_DIR", str(tmp_path / "outbox"))
+    monkeypatch.setenv("GTM_KILL_FILE", str(tmp_path / "KILL"))
+    config = load_config(config_dir)
+
+    async def seed() -> None:
+        async with agent_runtime(config, model_mode="fake", local_crm=True) as rt:
+            await rt.gtm.leads.load(PROJECT / "data_synthetic" / "leads.jsonl")
+            await rt.gtm.leads.score_all(rt.gtm.rules)
+            await run_campaign(rt, tiers=("A",), limit=2)
+
+    asyncio.run(seed())
+    return TestClient(create_app(config_dir))
+
+
+def test_read_endpoints(client: TestClient) -> None:
+    for path in (
+        "/api/health",
+        "/api/summary",
+        "/api/leads",
+        "/api/drafts",
+        "/api/replies",
+        "/api/alerts",
+        "/api/graph",
+        "/api/controls",
+    ):
+        assert client.get(path).status_code == 200, path
+    leads = client.get("/api/leads").json()
+    assert len(leads) == 25
+    top = max(leads, key=lambda row: row["score"] or 0)
+    detail = client.get(f"/api/leads/{top['domain']}").json()
+    assert detail["scoring"]["reasons"]
+    assert detail["evidence"][0]["id"] == "E1"
+    assert client.get("/api/leads/nobody.test").status_code == 404
+
+
+def test_approval_goes_through_the_gate(client: TestClient) -> None:
+    waiting = client.get("/api/drafts?status=awaiting_approval").json()
+    assert len(waiting) == 2
+    draft = client.get(f"/api/drafts/{waiting[0]['id']}").json()
+    assert any(s["sources"] for s in draft["sentences"])
+    result = client.post(f"/api/drafts/{waiting[0]['id']}/decision", json={"decision": "approved"})
+    assert result.json()["status"] == "sent"
+    again = client.post(f"/api/drafts/{waiting[0]['id']}/decision", json={"decision": "approved"})
+    assert again.status_code == 404  # no longer waiting
+    assert client.post("/api/kill", json={"on": True}).json() == {"kill_switch": True}
+    blocked = client.post(f"/api/drafts/{waiting[1]['id']}/decision", json={"decision": "approved"})
+    assert blocked.json()["status"] == "refused:kill_switch"
+    assert client.get("/api/controls").json()["kill_switch"] == "kill switch is on"
+
+
+def test_bad_edit_is_rejected_by_the_fact_check(client: TestClient) -> None:
+    draft_id = client.get("/api/drafts?status=awaiting_approval").json()[0]["id"]
+    edit = {
+        "subject": "Sell 90% faster",
+        "sentences": [
+            {"text": "Hello,", "is_courtesy": True},
+            {"text": "You will sell 90% faster.", "claim_id": "C1"},
+        ],
+    }
+    result = client.post(
+        f"/api/drafts/{draft_id}/decision", json={"decision": "edited", "content": edit}
+    )
+    assert result.json()["status"] == "rejected"
+
+
+def test_audit_refusals_and_cors(client: TestClient) -> None:
+    assert client.post("/api/audit", json={"url": "not a website"}).status_code == 400
+    no_contact = client.post("/api/audit", json={"url": "longmotors.com"})
+    assert no_contact.status_code == 400
+    assert "contact" in no_contact.json()["detail"]
+    assert client.get("/api/jobs/unknown").status_code == 404
+    allowed = client.options(
+        "/api/leads",
+        headers={"Origin": "http://localhost:5173", "Access-Control-Request-Method": "GET"},
+    )
+    assert allowed.headers.get("access-control-allow-origin") == "http://localhost:5173"
+    other = client.options(
+        "/api/leads",
+        headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "GET"},
+    )
+    assert other.headers.get("access-control-allow-origin") is None
+
+
+def test_one_address_serves_frontend_and_api(
+    config_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GTM_DATABASE_URL", f"sqlite+aiosqlite:///{(tmp_path / 'g.db').as_posix()}")
+    dist = config_dir.parent / "frontend" / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<!doctype html><div id=root></div>", encoding="utf-8")
+    (dist / "assets" / "app.js").write_text("console.log(1)", encoding="utf-8")
+    (config_dir.parent / ".env").write_text("SECRET=1\n", encoding="utf-8")
+    client = TestClient(create_app(config_dir))
+    assert "id=root" in client.get("/").text
+    assert "id=root" in client.get("/app/leads").text  # deep links get the app
+    assert client.get("/assets/app.js").text == "console.log(1)"
+    assert client.get("/api/health").json()["ok"] is True
+    assert client.get("/api/nothing-here").status_code == 404
+    escaped = client.get("/..%2F..%2F.env")
+    assert "SECRET" not in escaped.text
+
+
+def test_analytics(client: TestClient) -> None:
+    data = client.get("/api/analytics").json()
+    funnel = {row["stage"]: row["count"] for row in data["funnel"]}
+    assert funnel["Scored"] == 22  # 25 leads minus 3 disqualified
+    assert funnel["Drafted"] == 2
+    assert funnel["Sent"] == 0
+    assert sum(b["count"] for b in data["score_bins"]) == 25
+    assert {t["tier"] for t in data["tiers"]} == {"A", "B", "C", "D"}
+    assert data["kpis"]["positive_reply_rate"] is None  # nothing sent yet
+    assert data["models"]
+    assert all(m["model"].startswith("fake/") for m in data["models"])

@@ -1,0 +1,17 @@
+{
+ "schema_version": 1,
+ "ok": false,
+ "channel": "web",
+ "action": "search",
+ "backend": null,
+ "items": [],
+ "meta": {
+  "elapsed_ms": 0,
+  "attempts": []
+ },
+ "error": {
+  "code": "BAD_INPUT",
+  "message": "argument --backend: invalid choice: 'public-web' (choose from exa); usage: agent-reach web search <query> [--limit LIMIT]",
+  "hint": "Invalid arguments. Run `agent-reach channels` to see valid usage."
+ }
+}

@@ -1,0 +1,31 @@
+/* Chart roles (reference palette, light mode; validated: CVD worst adjacent ΔE 12.6). */
+:root {
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --chart-grid: #eceff1;
+  --chart-axis: #c3c7cb;
+}
+
+.chart-card { background: var(--surface); border-radius: var(--radius-md); padding: 22px; box-shadow: var(--shadow); min-width: 0; }
+.chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.chart-head h3 { margin: 0; }
+.chart { position: relative; }
+.chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.chart .axis-label { font: 400 12px var(--font-text); fill: var(--muted); }
+.chart .value-label { font: 500 12px var(--font-text); fill: var(--ink); }
+.chart .track { fill: #f3f5f6; }
+.chart .grid { stroke: var(--chart-grid); stroke-width: 1; }
+.chart .baseline { stroke: var(--chart-axis); stroke-width: 1; }
+.chart g:hover path, .chart g:hover rect[fill^="var(--series"] { filter: brightness(0.92); }
+.chart-tip {
+  position: absolute; pointer-events: none; z-index: 5; background: #16181d; color: #fff;
+  padding: 6px 10px; border-radius: 8px; font-size: 12px; white-space: nowrap; box-shadow: var(--shadow);
+}
+.legend { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; color: var(--ink-2); font-size: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+.stat-tile { display: flex; flex-direction: column; gap: 4px; padding: 20px 22px; border-radius: var(--radius-md); background: #f3f5f6; }
+.stat-label { color: var(--muted); }
+.stat-number { font: 300 48px/1.05 var(--font-display); color: var(--ink-deep); }

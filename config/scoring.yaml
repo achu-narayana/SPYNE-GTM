@@ -1,0 +1,29 @@
+# ICP scoring rubric (rules only, no model). Points add up to at most 100.
+# An unknown value scores 0 for its rule and lowers coverage; it never counts as "no".
+# These weights are assumptions for the demo, not fitted to sales data.
+
+photos_per_vehicle:        # fewer photos = more need for Spyne
+  - {below: 15, points: 25}
+  - {below: 30, points: 12}
+no_360: 15
+no_video: 10
+low_resolution:
+  below_width: 1000
+  points: 10
+inventory:                 # bigger stock = more value per month
+  - {at_least: 300, points: 15}
+  - {at_least: 100, points: 10}
+  - {at_least: 30, points: 5}
+hiring_signal: 15          # photographer, inventory content and similar roles
+expansion_signal: 5
+dealer_group: 5
+# Already pays another imagery vendor: still a fit, slightly harder to win.
+uses_photo_vendor: -5
+
+# Inputs counted for coverage: photos, 360, video, image width, inventory.
+min_coverage_for_tier_a: 0.6
+tiers: {A: 60, B: 40, C: 20}
+target_countries: [US, USA, United States]
+disqualify_types: [marketplace, vendor]
+# Dealers already using these are existing customers, not cold-outreach leads.
+existing_customer_vendors: [Spyne]

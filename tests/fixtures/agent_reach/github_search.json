@@ -1,0 +1,73 @@
+{
+ "schema_version": 1,
+ "ok": true,
+ "channel": "github",
+ "action": "search",
+ "backend": "github-api",
+ "items": [
+  {
+   "title": "Recorded title 1",
+   "url": "https://github.com/example-org/repo-1",
+   "author": "example-author",
+   "published_at": "2018-10-20T17:37:59Z",
+   "text": "Recorded text 1, replaced.",
+   "raw": {
+    "description": null,
+    "stargazers_count": null,
+    "forks_count": null,
+    "language": null,
+    "topics": null,
+    "pushed_at": null,
+    "open_issues_count": null,
+    "archived": null,
+    "license": null
+   }
+  },
+  {
+   "title": "Recorded title 2",
+   "url": "https://github.com/example-org/repo-2",
+   "author": "example-author",
+   "published_at": "2017-08-05T19:16:28Z",
+   "text": "Recorded text 2, replaced.",
+   "raw": {
+    "description": null,
+    "stargazers_count": null,
+    "forks_count": null,
+    "language": null,
+    "topics": null,
+    "pushed_at": null,
+    "open_issues_count": null,
+    "archived": null,
+    "license": null
+   }
+  },
+  {
+   "title": "Recorded title 3",
+   "url": "https://github.com/example-org/repo-3",
+   "author": "example-author",
+   "published_at": "2024-03-12T10:50:53Z",
+   "text": "Recorded text 3, replaced.",
+   "raw": {
+    "description": null,
+    "stargazers_count": null,
+    "forks_count": null,
+    "language": null,
+    "topics": null,
+    "pushed_at": null,
+    "open_issues_count": null,
+    "archived": null,
+    "license": null
+   }
+  }
+ ],
+ "meta": {
+  "elapsed_ms": 733,
+  "attempts": [
+   {
+    "backend": "github-api",
+    "result": "ok"
+   }
+  ]
+ },
+ "error": null
+}

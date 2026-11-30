@@ -1,0 +1,67 @@
+# Outreach settings for the demo. Every value here is fictional on purpose.
+# Demo mode is not a setting: in this build, recipients must be reserved test domains
+# (see src/spyne_gtm/sales/demo.py), and the only transport writes .eml files.
+
+sender:
+  name: "Alex Rivera"
+  company: "Northwind Imaging (demo)"     # fictional; never Spyne's name
+  address: "sales@northwind-imaging.example"
+  postal_address: "100 Example Street, Suite 1, Springfield, ZZ 00000 (placeholder)"
+  unsubscribe_address: "unsubscribe@northwind-imaging.example"
+
+outbox_dir: data/outbox
+kill_file: data/KILL
+
+limits:
+  per_day: 20
+  per_domain_days: 30          # at most one first-touch email per company per 30 days
+  min_gap_seconds: 0           # demo: no gap; a real system would space sends out
+
+autonomy:
+  min_decisions: 30
+  min_unedited_approval_rate: 0.9
+  max_factual_rejections: 0
+  max_bounce_rate: 0.02
+  max_unsubscribe_rate: 0.05
+  sample_review_rate: 0.2      # share of auto-eligible drafts still sent to a person
+  tiers: [A]
+
+budget:
+  max_llm_calls_per_run: 120
+  leads_per_run: 30
+
+# Approved product claims the writer may use. Each needs a claim id the draft cites.
+claims:
+  C1: "Our AI turns phone photos of vehicles into consistent studio-style images."
+  C2: "We can add interactive 360-degree spins without special hardware."
+  C3: "We can create short walkaround videos from existing vehicle photos."
+  C4: "Typical turnaround is the same day the photos are uploaded."
+  C5: "It can work alongside the imagery tools a dealer already uses."
+
+# A/B test of first-email subject lines. Each company always gets the same variant.
+# A winner is kept only with enough sends per variant and a clear lead in positive replies.
+experiments:
+  subject_lines:
+    enabled: true
+    variants:
+      S1: "An idea for your vehicle photos"
+      S2: "Quick question about your car photos"
+    min_sends_per_variant: 30
+    min_lift: 0.05
+
+# Meetings: the booking link added (by code) to replies from interested dealers.
+booking_url: "https://calendar.example/northwind-imaging/demo"
+
+# Follow-ups after the first email when there is no reply. Day counts from the first send.
+followups:
+  enabled: true
+  days: [3, 7]
+
+# Daily autopilot (gtm daily run). Discovery spends free search credits, so it is capped.
+daily:
+  discover_queries: []        # e.g. ["used car dealership Austin TX"]
+  discover_limit: 10
+  audit_new_limit: 5
+  watch: true
+  campaign_tiers: [A, B]
+  digest_dir: data/digests

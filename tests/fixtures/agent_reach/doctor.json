@@ -1,0 +1,124 @@
+{
+ "schema_version": 1,
+ "ok": true,
+ "action": "doctor",
+ "result": {
+  "version": "1.6.1",
+  "channels": [
+   {
+    "channel": "github",
+    "level": "default",
+    "status": "unverified",
+    "problems": [],
+    "hint": "agent-reach check github",
+    "regressed": false
+   },
+   {
+    "channel": "twitter",
+    "level": "experimental",
+    "status": "not_added",
+    "problems": [],
+    "hint": "agent-reach add twitter",
+    "regressed": false
+   },
+   {
+    "channel": "youtube",
+    "level": "default",
+    "status": "unverified",
+    "problems": [],
+    "hint": "agent-reach check youtube",
+    "regressed": false
+   },
+   {
+    "channel": "reddit",
+    "level": "optional",
+    "status": "not_added",
+    "problems": [],
+    "hint": "agent-reach add reddit",
+    "regressed": false
+   },
+   {
+    "channel": "facebook",
+    "level": "experimental",
+    "status": "not_added",
+    "problems": [],
+    "hint": "agent-reach add facebook",
+    "regressed": false
+   },
+   {
+    "channel": "instagram",
+    "level": "experimental",
+    "status": "not_added",
+    "problems": [],
+    "hint": "agent-reach add instagram",
+    "regressed": false
+   },
+   {
+    "channel": "bilibili",
+    "level": "default",
+    "status": "unverified",
+    "problems": [],
+    "hint": "agent-reach check bilibili",
+    "regressed": false
+   },
+   {
+    "channel": "xiaohongshu",
+    "level": "optional",
+    "status": "not_added",
+    "problems": [],
+    "hint": "agent-reach add xiaohongshu",
+    "regressed": false
+   },
+   {
+    "channel": "linkedin",
+    "level": "optional",
+    "status": "not_added",
+    "problems": [],
+    "hint": "agent-reach add linkedin",
+    "regressed": false
+   },
+   {
+    "channel": "boss",
+    "level": "optional",
+    "status": "not_added",
+    "problems": [],
+    "hint": "agent-reach add boss",
+    "regressed": false
+   },
+   {
+    "channel": "v2ex",
+    "level": "default",
+    "status": "unverified",
+    "problems": [],
+    "hint": "agent-reach check v2ex",
+    "regressed": false
+   },
+   {
+    "channel": "xueqiu",
+    "level": "optional",
+    "status": "not_added",
+    "problems": [],
+    "hint": "agent-reach add xueqiu",
+    "regressed": false
+   },
+   {
+    "channel": "xiaoyuzhou",
+    "level": "optional",
+    "status": "not_added",
+    "problems": [],
+    "hint": "agent-reach add xiaoyuzhou",
+    "regressed": false
+   },
+   {
+    "channel": "web",
+    "level": "default",
+    "status": "unverified",
+    "problems": [],
+    "hint": "agent-reach check web",
+    "regressed": false
+   }
+  ],
+  "tools": []
+ },
+ "error": null
+}

@@ -1,0 +1,37 @@
+# Ideal customer profile. These are starting assumptions; edit freely.
+entities:
+  dealer: ["car dealership", "used car dealer", "auto dealer"]
+  dealer_group: ["dealer group", "automotive group", "franchise dealer"]
+  marketplace: ["used car marketplace", "auto classifieds"]
+  vendor: ["dealer management system", "automotive retail software"]
+
+geographies: []        # for example ["Texas, US"]
+
+signals:
+  hiring_titles:
+    - vehicle photographer
+    - automotive photographer
+    - inventory manager
+    - content manager
+    - inventory content specialist
+    - BDC representative
+    - BDC manager
+  expansion_phrases:
+    - new location
+    - grand opening
+    - now open
+    - acquires dealership
+  funding_phrases:
+    - raises funding
+    - series a
+    - series b
+    - acquisition announced
+  pain_phrases:
+    - bad car photos
+    - missing vehicle photos
+    - photo turnaround
+    - listing quality
+    - stock photos
+
+competitors: []        # supply names; none are assumed
+photo_vendors: []      # photo and 360 vendors to detect in page source
