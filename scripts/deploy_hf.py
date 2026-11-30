@@ -1,6 +1,7 @@
-"""Pushes the platform to a Hugging Face Space (Docker SDK).
+"""Pushes the platform to a free Hugging Face Space (Gradio SDK, running our own server).
 
-    python scripts/deploy_hf.py achu-narayana/spyne-gtm
+    python scripts/deploy_hf.py arch-nar/spyne-gtm
+    python scripts/deploy_hf.py --dry-run <empty folder>   (stage only, no push)
 
 Needs HF_TOKEN (a write token) in .env. Only files tracked by git are sent, so .env and data/
 never leave the machine. The Space gets deploy/huggingface/README.md as its README (it holds
@@ -26,7 +27,34 @@ def run(args: list[str], cwd: Path, env: dict[str, str] | None = None) -> str:
     return result.stdout
 
 
+def stage(work: Path) -> None:
+    """Copies what the Space needs into `work`: tracked files plus the built website."""
+    files = run(["git", "ls-files"], ROOT).splitlines()
+    if any(f == ".env" or f.startswith("data/") for f in files):
+        sys.exit("refusing: .env or data/ is tracked by git")
+    for name in files:
+        target = work / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / name, target)
+    # Free Gradio Space: app.py starts our server; the website is built here and sent
+    # with the files, because the Space only installs Python packages.
+    for extra in ("README.md", "app.py", "requirements.txt", "packages.txt"):
+        shutil.copy2(ROOT / "deploy" / "huggingface" / extra, work / extra)
+    (work / "Dockerfile").unlink(missing_ok=True)
+    npm = shutil.which("npm")
+    if npm is None:
+        sys.exit("npm is needed to build the website (install Node.js)")
+    run([npm, "run", "build"], ROOT / "frontend")
+    shutil.copytree(ROOT / "frontend" / "dist", work / "frontend" / "dist")
+
+
 def main() -> None:
+    if len(sys.argv) == 3 and sys.argv[1] == "--dry-run":
+        work = Path(sys.argv[2]).resolve()
+        work.mkdir(parents=True, exist_ok=False)
+        stage(work)
+        print(f"Staged the Space files in {work} (nothing pushed)")
+        return
     if len(sys.argv) != 2 or "/" not in sys.argv[1]:
         sys.exit(__doc__)
     space = sys.argv[1]
@@ -35,16 +63,9 @@ def main() -> None:
     token = (dotenv_values(ROOT / ".env").get("HF_TOKEN") or "").strip()
     if not token:
         sys.exit("Set HF_TOKEN (a write token from huggingface.co/settings/tokens) in .env")
-    files = run(["git", "ls-files"], ROOT).splitlines()
-    if any(f == ".env" or f.startswith("data/") for f in files):
-        sys.exit("refusing: .env or data/ is tracked by git")
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        for name in files:
-            target = work / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / name, target)
-        shutil.copy2(ROOT / "deploy" / "huggingface" / "README.md", work / "README.md")
+        stage(work)
         env = {
             **os.environ,
             "GIT_CONFIG_COUNT": "1",
@@ -53,7 +74,8 @@ def main() -> None:
             "GIT_TERMINAL_PROMPT": "0",
         }
         run(["git", "init", "-q", "-b", "main"], work)
-        run(["git", "add", "-A"], work)
+        # -f: the copied .gitignore would otherwise skip the built website.
+        run(["git", "add", "-A", "-f"], work)
         name = run(["git", "config", "--global", "user.name"], ROOT).strip()
         email = run(["git", "config", "--global", "user.email"], ROOT).strip()
         run(
