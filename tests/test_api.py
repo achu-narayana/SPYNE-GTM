@@ -192,3 +192,74 @@ def test_live_audit_can_be_switched_off(
     response = client.post("/api/audit", json={"url": "example.com"})
     assert response.status_code == 503
     assert "switched off" in response.json()["detail"]
+
+
+def test_lead_detail_shows_contacts_photos_and_sending(client: TestClient) -> None:
+    leads = client.get("/api/leads").json()
+    assert {"has_email", "has_phone", "has_linkedin"} <= set(leads[0])
+    domain = next(row["domain"] for row in leads if row["has_email"])
+    detail = client.get(f"/api/leads/{domain}").json()
+    assert detail["website"] == f"https://{domain}/"
+    assert detail["sending"]["allowed"] is True  # invented .test dealers may pass the gate
+    assert detail["sending"]["to"] in detail["emails"]
+    assert "sample_vdp_urls" in detail["photo_audit"]
+
+
+def test_personalised_email_for_one_chosen_dealer(client: TestClient) -> None:
+    scored = [row for row in client.get("/api/leads").json() if row["stage"] == "scored"]
+    # A tier-B dealer: the autopilot's default tiers would not pick it, a chosen draft does.
+    target = next(r["domain"] for r in scored if r["tier"] == "B" and not r["group"])
+    runs = client.post(
+        "/api/campaign", json={"domains": [target], "limit": 1, "model": "fake"}
+    ).json()
+    assert [(r["domain"], r["status"]) for r in runs] == [(target, "awaiting_approval")]
+    again = client.post("/api/campaign", json={"domains": [target], "model": "fake"}).json()
+    assert again[0]["status"] == "skipped"  # no longer waiting to be contacted
+
+
+def test_automation_settings_and_run(client: TestClient) -> None:
+    import time
+
+    with client:
+        state = client.get("/api/automation").json()
+        assert state["settings"]["enabled"] is False
+        assert state["last_run"] is None
+        saved = {"enabled": True, "tiers": ["A", "B"], "daily_limit": 2, "followups": True}
+        assert client.post("/api/automation", json=saved).status_code == 200
+        assert client.get("/api/automation").json()["settings"] == saved
+        bad = {"enabled": True, "tiers": [], "daily_limit": 99, "followups": True}
+        assert client.post("/api/automation", json=bad).status_code == 422
+        job = client.post("/api/automation/run").json()["job"]
+        for _ in range(120):
+            state = client.get(f"/api/jobs/{job}").json()
+            if state["status"] != "running":
+                break
+            time.sleep(0.5)
+        assert state["status"] == "done", state
+        last = client.get("/api/automation").json()["last_run"]
+        assert last["trigger"] == "manual"
+        assert last["research"] == "off on this server" or last["research"] == "on"
+
+
+def test_automation_is_due_once_a_day() -> None:
+    from spyne_gtm.agents.automation import AutomationSettings, is_due
+
+    on = AutomationSettings(enabled=True)
+    assert is_due(on, None, now=1000.0)
+    assert not is_due(on, {"at": 1000.0}, now=1000.0 + 3600)
+    assert is_due(on, {"at": 1000.0}, now=1000.0 + 24 * 3600)
+    assert not is_due(AutomationSettings(enabled=False), None, now=1000.0)
+
+
+def test_public_dealer_file_is_valid_and_has_company_mailboxes_only() -> None:
+    from spyne_gtm.core.compliance import ComplianceGuard
+    from spyne_gtm.sales.store import read_lead_file
+
+    path = PROJECT / "data_public" / "dealers.jsonl"
+    config = load_config(PROJECT / "config")
+    guard = ComplianceGuard(config.settings.compliance, config.sources)
+    rows = list(read_lead_file(path))
+    assert len(rows) > 50
+    for company, _signals in rows:
+        assert not company.domain.endswith(".test")
+        assert all(guard.is_generic_email(e) for e in company.emails), company.domain

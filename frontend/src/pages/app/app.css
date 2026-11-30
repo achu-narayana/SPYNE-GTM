@@ -77,3 +77,15 @@ textarea.editor { min-height: 220px; font-family: ui-monospace, Consolas, monosp
 .login-page { min-height: 100vh; display: grid; place-items: center; padding: 16px; background: var(--panel-grey); }
 .login-card { width: min(400px, 100%); background: var(--surface); border-radius: var(--radius-md); padding: 32px; display: flex; flex-direction: column; gap: 14px; box-shadow: var(--shadow); }
 .login-card h2 { font-size: 40px; margin-top: 12px; }
+
+/* Leads: contact availability and detail sections */
+.contact-icons { white-space: nowrap; }
+.contact-icons span { display: inline-block; margin-right: 4px; padding: 2px 7px; border-radius: 999px; font-size: 11px; color: var(--muted); background: #f1f3f5; text-decoration: line-through; }
+.contact-icons span.on { color: var(--green-ink); background: var(--panel-green); text-decoration: none; }
+.lead-section { border-top: 1px solid #eceef1; padding-top: 14px; margin-top: 14px; }
+.lead-section h3 { margin: 0 0 10px; }
+.lead-panel a { color: var(--blue); }
+.score-line { display: flex; align-items: center; gap: 16px; }
+.score-big { font: 300 48px/1 var(--font-display); }
+.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; color: var(--ink-2); }
+.small { font-size: 13px; }

@@ -54,16 +54,34 @@ def _outcome(domain: str, result: dict[str, Any]) -> LeadRun:
 
 
 async def run_campaign(
-    rt: AgentRuntime, *, tiers: tuple[str, ...] = ("A", "B"), limit: int | None = None
+    rt: AgentRuntime,
+    *,
+    tiers: tuple[str, ...] = ("A", "B"),
+    limit: int | None = None,
+    domains: tuple[str, ...] = (),
 ) -> list[LeadRun]:
-    """Draft (and, where allowed, send) a first email for each scored lead in the tiers."""
+    """Draft (and, where allowed, send) a first email for each scored lead in the tiers.
+
+    With `domains`, only those dealers are drafted, whatever their tier.
+    """
     graph = build_outbound_graph(rt)
     limit = limit or rt.settings.budget.leads_per_run
     results: list[LeadRun] = []
-    for lead in await rt.gtm.leads.all_leads(stage=GtmStage.SCORED):
+    scored = await rt.gtm.leads.all_leads(stage=GtmStage.SCORED)
+    if domains:
+        ready = {lead.domain for lead in scored}
+        for domain in domains:
+            if domain not in ready:
+                lead = await rt.gtm.leads.get(domain)
+                stage = lead.stage.replace("_", " ") if lead else "unknown"
+                results.append(
+                    LeadRun(domain, "skipped", None, f"not ready for a first email ({stage})")
+                )
+        scored = [lead for lead in scored if lead.domain in domains]
+    for lead in scored:
         if len(results) >= limit:
             break
-        if lead.tier not in tiers:
+        if not domains and lead.tier not in tiers:
             continue
         if (sibling := await _group_contacted(rt, lead.domain)) is not None:
             results.append(

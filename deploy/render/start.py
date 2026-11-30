@@ -1,4 +1,7 @@
-"""Render start command: load the invented demo dealers on a fresh disk, then serve the API.
+"""Render start command: load the dealers on a fresh disk, then serve the API.
+
+Real dealers come from data_public/dealers.jsonl (public business data, made with
+scripts/export_public_leads.py); invented ones from data_synthetic/leads.jsonl.
 
     python deploy/render/start.py
 
@@ -31,7 +34,8 @@ def main() -> None:
     os.chdir(ROOT)
     (ROOT / "data").mkdir(exist_ok=True)
     if not (ROOT / "data" / "gtm.db").exists():
-        print("First start: loading the demo dealers...", flush=True)
+        print("First start: loading the real and the invented demo dealers...", flush=True)
+        gtm("leads", "load", "data_public/dealers.jsonl")
         gtm("leads", "load", "data_synthetic/leads.jsonl")
         gtm("leads", "score")
         gtm("groups", "list")

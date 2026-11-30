@@ -296,6 +296,11 @@ cookie works.
 2. **Vercel:** Add New, then Project, then import this repository and set the Root Directory
    to `frontend`. Deploy.
 
+The hosted copy loads real dealers from `data_public/dealers.jsonl` (public business data
+from their own websites, company mailboxes only; refresh it with
+`python scripts/export_public_leads.py` after new audits) and the invented `.test` dealers.
+The safety gate never sends to real dealers; their emails stay as previews.
+
 Limits of the free plans: the API sleeps after 15 minutes idle (the first visit takes about
 a minute), its data resets to the demo dealers on each restart or deploy, and live website
 audits are off (no browser in 512 MB). No email is sent from the hosted copy.

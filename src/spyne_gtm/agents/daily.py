@@ -103,6 +103,9 @@ async def run_daily(
     audit: bool = True,
     watch: bool = True,
     campaign: bool = True,
+    tiers: tuple[str, ...] | None = None,
+    limit: int | None = None,
+    followups: bool = True,
 ) -> dict[str, Any]:
     started = datetime.now(UTC)
     steps: dict[str, Any] = {}
@@ -125,9 +128,11 @@ async def run_daily(
         steps["watch"] = await _watch(rt)
     steps["crm"] = await sync_crm(rt)
     if campaign:
-        runs = await run_campaign(rt, tiers=tuple(rt.settings.daily.campaign_tiers))
+        runs = await run_campaign(
+            rt, tiers=tiers or tuple(rt.settings.daily.campaign_tiers), limit=limit
+        )
         steps["campaign"] = {s: sum(r.status == s for r in runs) for s in {r.status for r in runs}}
-    steps["followups"] = await run_followups(rt)
+    steps["followups"] = await run_followups(rt) if followups else []
     summary = await report(rt)
     steps["report"] = summary
     path = await write_digest(rt, started, steps)

@@ -7,6 +7,7 @@ export interface LeadRow {
   domain: string; name: string; stage: string; tier: Tier; score: number | null;
   city: string | null; region: string | null; vendors: string[]; group: string | null;
   real: boolean; photos: number | null; inventory: number | null;
+  has_email: boolean; has_phone: boolean; has_linkedin: boolean;
 }
 
 export interface Evidence { id: string; kind: string; fact: string; value: string; source_url: string; flags: string[] }
@@ -14,10 +15,16 @@ export interface Reason { rule: string; points: number; evidence_ids: string[] }
 
 export interface LeadDetail {
   domain: string; name: string; stage: string; tier: Tier; score: number | null; real: boolean;
-  phone: string | null; emails: string[];
-  locations: { city: string | null; region: string | null; country: string | null }[];
+  phone: string | null; emails: string[]; website: string; socials: Record<string, string>;
+  careers_url: string | null; inventory_urls: string[]; company_type: string | null; sources: string[];
+  sending: { allowed: boolean; to: string | null; note: string };
+  locations: { address: string | null; city: string | null; region: string | null; postal_code: string | null; country: string | null }[];
   tech: { name: string; category: string }[];
-  photo_audit: { avg_photos_per_vdp: number | null; has_360: boolean | null; has_video: boolean | null; median_image_width: number | null } | null;
+  photo_audit: {
+    avg_photos_per_vdp: number | null; has_360: boolean | null; has_video: boolean | null;
+    median_image_width: number | null; median_image_height: number | null;
+    vdps_sampled: number | null; vdps_with_photos: number | null; sample_vdp_urls: string[];
+  } | null;
   inventory: number | null;
   scoring: { score: number; tier: Tier; coverage: number; disqualified: string | null; reasons: Reason[]; flags: string[] } | null;
   evidence: Evidence[]; persona: string | null; group: string | null;
@@ -42,7 +49,15 @@ export interface Summary {
   kill_switch: string | null; model_mode: string; crm: string; tracing: boolean;
 }
 
-export interface Health { ok: boolean; crawler_contact_set: boolean; models: string[]; crm: string; tracing: boolean }
+export interface Health { ok: boolean; crawler_contact_set: boolean; live_audits: boolean; models: string[]; crm: string; tracing: boolean }
+export interface AutomationSettings { enabled: boolean; tiers: ("A" | "B" | "C")[]; daily_limit: number; followups: boolean }
+export interface AutomationState {
+  settings: AutomationSettings;
+  last_run: { at: number; trigger: string; seconds: number; first_emails: Record<string, number>; followups: number; waiting_for_approval: number; research: string } | null;
+  next_due: number | null; running_job: string | null; research: boolean; followup_days: number[];
+  sender: { name: string; company: string };
+}
+export interface CampaignRun { domain: string; status: string; draft_id: number | null; detail: string }
 export interface Reply { id: number; domain: string | null; label: string; by: string; confidence: number; text: string; flags: string[] }
 export interface Alert { id: number; domain: string; kind: string; title: string; detail: string; read: boolean; at: number }
 export interface Controls {
@@ -103,8 +118,11 @@ export const api = {
   draft: (id: number) => request<DraftDetail>(`/api/drafts/${id}`),
   decide: (id: number, body: { decision: "approved" | "rejected" | "edited"; reason?: string; factual?: boolean; content?: unknown }) =>
     post<{ status: string; detail: string; draft_id: number | null }>(`/api/drafts/${id}/decision`, body),
-  campaign: (body: { tiers: string[]; limit: number; model: "auto" | "fake" | "none" }) =>
-    post<{ domain: string; status: string; draft_id: number | null; detail: string }[]>("/api/campaign", body),
+  campaign: (body: { tiers: string[]; limit: number; model: "auto" | "fake" | "none"; domains?: string[] }) =>
+    post<CampaignRun[]>("/api/campaign", body),
+  automation: () => request<AutomationState>("/api/automation"),
+  saveAutomation: (settings: AutomationSettings) => post<{ settings: AutomationSettings }>("/api/automation", settings),
+  runAutomation: () => post<{ job: string }>("/api/automation/run", {}),
   replies: () => request<Reply[]>("/api/replies"),
   alerts: () => request<Alert[]>("/api/alerts"),
   readAlerts: () => post<{ marked: number }>("/api/alerts/read", {}),

@@ -23,6 +23,15 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
+from spyne_gtm.agents.automation import (
+    AutomationSettings,
+    is_due,
+    last_run,
+    live_research_allowed,
+    load_settings,
+    run_now,
+    save_settings,
+)
 from spyne_gtm.agents.runtime import AgentRuntime, agent_runtime
 from spyne_gtm.api.auth import Auth, install_auth
 from spyne_gtm.core.config import AppConfig, load_config
@@ -32,7 +41,9 @@ from spyne_gtm.core.urls import normalize_domain
 from spyne_gtm.crm.base import CrmRefused
 from spyne_gtm.monitor.graph import build_graph
 from spyne_gtm.monitor.store import WatchStore
+from spyne_gtm.outreach.safety import choose_recipient
 from spyne_gtm.outreach.store import ReplyRow
+from spyne_gtm.sales.demo import is_reserved_domain
 from spyne_gtm.sales.groups import GroupStore
 from spyne_gtm.sales.personas import pick_persona
 
@@ -60,6 +71,7 @@ class State:
         self.config_dir = config_dir
         self.jobs: dict[str, Job] = {}
         self.audit_lock = asyncio.Lock()
+        self.automation_lock = asyncio.Lock()
         self.tasks: set[asyncio.Task[None]] = set()
 
     def config(self) -> AppConfig:
@@ -75,7 +87,11 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        yield
+        checker = asyncio.create_task(_automation_loop(state))
+        try:
+            yield
+        finally:
+            checker.cancel()
 
     app = FastAPI(title="Spyne GTM platform API", version="0.1.0", lifespan=lifespan)
     install_auth(
@@ -117,6 +133,7 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
         return {
             "ok": True,
             "crawler_contact_set": cfg.has_contact_in_user_agent,
+            "live_audits": os.environ.get("GTM_LIVE_AUDIT", "on").lower() != "off",
             "models": [
                 k
                 for k in ("groq_api_key", "openrouter_api_key", "gemini_api_key")
@@ -167,6 +184,9 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
                         if company.photo_audit
                         else None,
                         "inventory": company.inventory_count,
+                        "has_email": bool(company.emails),
+                        "has_phone": bool(company.phone),
+                        "has_linkedin": "linkedin" in company.socials,
                     }
                 )
             return out
@@ -189,6 +209,9 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
             drafts = [d for d in await rt.outreach.drafts() if d.domain == domain]
             group = (await GroupStore(rt.gtm.database).all()).get(domain)
             signals = await rt.gtm.storage.list_signals(domain)
+            sendable = is_reserved_domain(domain)
+            recipient = choose_recipient(company, rt.gtm.guard) if sendable else None
+            mailboxes = [e for e in company.emails if rt.gtm.guard.is_generic_email(e)]
             return {
                 "domain": domain,
                 "name": company.name,
@@ -197,7 +220,24 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
                 "score": row.score,
                 "real": not domain.endswith(".test"),
                 "phone": company.phone,
-                "emails": company.emails,
+                "emails": mailboxes,
+                "website": f"https://{domain}/",
+                "socials": company.socials,
+                "careers_url": company.careers_url,
+                "inventory_urls": company.inventory_urls[:3],
+                "company_type": company.type.value if company.type else None,
+                "sources": sorted({s.source_url for s in company.sources})[:8],
+                "sending": {
+                    "allowed": sendable,
+                    "to": recipient or (mailboxes[0] if mailboxes else None),
+                    "note": (
+                        "Invented demo dealer: an approved email passes the safety gate and is"
+                        " written to the outbox."
+                        if sendable
+                        else "Real dealer: emails are written and checked, but the safety gate"
+                        " never sends to real dealers in this demo, so they stay as previews."
+                    ),
+                },
                 "locations": [loc.model_dump() for loc in company.locations[:2]],
                 "tech": [{"name": t.name, "category": t.category} for t in company.tech_stack],
                 "photo_audit": company.photo_audit.model_dump() if company.photo_audit else None,
@@ -323,13 +363,16 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
         tiers: list[Literal["A", "B", "C"]] = ["A", "B"]
         limit: int = Field(default=5, ge=1, le=30)
         model: ModelMode = "auto"
+        domains: list[str] = Field(default_factory=list, max_length=10)
 
     @app.post("/api/campaign")
     async def campaign(body: CampaignRequest) -> list[dict[str, Any]]:
         from spyne_gtm.agents.campaign import run_campaign
 
         async def work(rt: AgentRuntime) -> list[dict[str, Any]]:
-            runs = await run_campaign(rt, tiers=tuple(body.tiers), limit=body.limit)
+            runs = await run_campaign(
+                rt, tiers=tuple(body.tiers), limit=body.limit, domains=tuple(body.domains)
+            )
             return [r.__dict__ for r in runs]
 
         return await with_rt(work, model=body.model)
@@ -431,6 +474,46 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
 
         await with_rt(lambda rt: rt.outreach.set_setting(KILL_SETTING, "on" if body.on else "off"))
         return {"kill_switch": body.on}
+
+    # -- email autopilot -------------------------------------------------------------
+
+    @app.get("/api/automation")
+    async def automation() -> dict[str, Any]:
+        async def work(rt: AgentRuntime) -> dict[str, Any]:
+            settings = await load_settings(rt)
+            last = await last_run(rt)
+            running = next(
+                (
+                    j.id
+                    for j in state.jobs.values()
+                    if j.kind == "automation" and j.status == "running"
+                ),
+                None,
+            )
+            return {
+                "settings": settings.model_dump(),
+                "last_run": last,
+                "next_due": (float(last["at"]) + 24 * 3600)
+                if (settings.enabled and last)
+                else None,
+                "running_job": running,
+                "research": live_research_allowed(rt),
+                "followup_days": rt.settings.followups.days,
+                "sender": rt.settings.sender.model_dump(),
+            }
+
+        return await with_rt(work)
+
+    @app.post("/api/automation")
+    async def save_automation(body: AutomationSettings) -> dict[str, Any]:
+        await with_rt(lambda rt: save_settings(rt, body))
+        return {"settings": body.model_dump()}
+
+    @app.post("/api/automation/run")
+    async def run_automation() -> dict[str, Any]:
+        if state.automation_lock.locked():
+            raise HTTPException(429, "the autopilot is already running")
+        return {"job": _start_automation(state, "manual").id}
 
     # -- live audit ("try it on a dealer site") ----------------------------------
 
@@ -602,6 +685,51 @@ async def _pages_read(rt: AgentRuntime, domain: str, since: float) -> int:
             .where(DocumentRow.url.contains(domain), DocumentRow.fetched_at >= since - 1)
         )
         return int((await session.execute(query)).scalar_one())
+
+
+def _start_automation(state: State, trigger: str) -> Job:
+    job = Job(id=uuid.uuid4().hex[:12], kind="automation", target="autopilot")
+    state.jobs[job.id] = job
+    task = asyncio.create_task(_run_automation(state, job, trigger))
+    state.tasks.add(task)
+    task.add_done_callback(state.tasks.discard)
+    return job
+
+
+async def _run_automation(state: State, job: Job, trigger: str) -> None:
+    """One autopilot run: rescore, personalised first emails, follow-ups, report."""
+    async with state.automation_lock:
+        try:
+            job.steps.append("Rescoring leads and rebuilding dealer groups")
+            async with agent_runtime(state.config(), model_mode="auto", local_crm=True) as rt:
+                settings = await load_settings(rt)
+                job.steps.append(
+                    f"Writing personalised emails for up to {settings.daily_limit} dealers"
+                    f" in tier {', '.join(settings.tiers)}"
+                )
+                job.result = await run_now(rt, settings, trigger=trigger)
+            job.steps.append("Done: new drafts are waiting in Approvals")
+            job.status = "done"
+        except Exception as exc:  # report, never crash the server
+            log.warning("api.automation_failed", error=str(exc)[:200])
+            job.status, job.error = "failed", f"{type(exc).__name__}: {str(exc)[:200]}"
+        finally:
+            job.finished = time.time()
+
+
+async def _automation_loop(state: State, every: float = 300.0) -> None:
+    """Every few minutes, start the autopilot if it is switched on and a day has passed."""
+    while True:
+        await asyncio.sleep(every)
+        try:
+            if state.automation_lock.locked():
+                continue
+            async with agent_runtime(state.config(), model_mode="none", local_crm=True) as rt:
+                due = is_due(await load_settings(rt), await last_run(rt), time.time())
+            if due:
+                _start_automation(state, "schedule")
+        except Exception as exc:  # keep checking
+            log.warning("api.automation_check_failed", error=str(exc)[:200])
 
 
 async def _run_audit(state: State, job: Job) -> None:

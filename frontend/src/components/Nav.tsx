@@ -35,6 +35,7 @@ const APP_TABS = [
   ["/app", "Overview"],
   ["/app/leads", "Leads"],
   ["/app/approvals", "Approvals"],
+  ["/app/automation", "Automation"],
   ["/app/replies", "Replies"],
   ["/app/alerts", "Alerts"],
   ["/app/analytics", "Analytics"],

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api, type DraftDetail } from "../../api";
 import { useData } from "../../hooks";
 import { Empty, PageHead } from "./Shell";
@@ -6,14 +7,16 @@ import { Empty, PageHead } from "./Shell";
 const STATUSES = ["awaiting_approval", "sent", "rejected", "all"] as const;
 
 export default function Approvals() {
-  const [status, setStatus] = useState<(typeof STATUSES)[number]>("awaiting_approval");
+  const [params] = useSearchParams();
+  const wanted = Number(params.get("draft")) || null;
+  const [status, setStatus] = useState<(typeof STATUSES)[number]>(wanted ? "all" : "awaiting_approval");
   const drafts = useData(() => api.drafts(status === "all" ? undefined : status), [status]);
-  const [selected, setSelected] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number | null>(wanted);
   const [draft, setDraft] = useState<DraftDetail | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
-    const first = drafts.data?.[0]?.id ?? null;
+    const first = (wanted && drafts.data?.some((d) => d.id === wanted) ? wanted : drafts.data?.[0]?.id) ?? null;
     setSelected((current) => (drafts.data?.some((d) => d.id === current) ? current : first));
   }, [drafts.data]);
   useEffect(() => {
@@ -65,8 +68,14 @@ function DraftPanel({ draft, onDone }: { draft: DraftDetail; onDone: (n: { ok: b
     try {
       const content = decision === "edited" ? JSON.parse(text) : undefined;
       const result = await api.decide(draft.id, { decision, reason, factual, content });
-      const ok = result.status === "sent" || (decision === "rejected" && result.status === "rejected");
-      onDone({ ok, text: result.status === "sent" ? "Passed the safety gate and written to the outbox." : `Result: ${result.status}${result.detail ? ` (${result.detail})` : ""}` });
+      const preview = result.status === "refused:demo_domain";
+      const ok = result.status === "sent" || preview || (decision === "rejected" && result.status === "rejected");
+      const outcome = result.status === "sent"
+        ? "Passed the safety gate and written to the outbox."
+        : preview
+          ? "Approved. This is a real dealer, so the demo keeps the email as a preview and sends nothing."
+          : `Result: ${result.status}${result.detail ? ` (${result.detail})` : ""}`;
+      onDone({ ok, text: outcome });
     } catch (e) {
       onDone({ ok: false, text: (e as Error).message });
     } finally {

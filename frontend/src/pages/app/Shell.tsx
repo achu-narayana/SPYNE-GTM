@@ -32,7 +32,11 @@ function SignedIn({ requiresLogin }: { requiresLogin: boolean }) {
           <span className="pill">CRM: {health.data.crm}</span>
           <span className="pill">Models: {health.data.models.length ? health.data.models.map((m) => m.split("_")[0]).join(", ") : "template only"}</span>
           <span className={`pill ${health.data.tracing ? "blue" : ""}`}>Tracing {health.data.tracing ? "on" : "off"}</span>
-          <span className={`pill ${health.data.crawler_contact_set ? "green" : "amber"}`}>Crawler contact {health.data.crawler_contact_set ? "set" : "missing"}</span>
+          {health.data.live_audits ? (
+            <span className={`pill ${health.data.crawler_contact_set ? "green" : "amber"}`}>Crawler contact {health.data.crawler_contact_set ? "set" : "missing"}</span>
+          ) : (
+            <span className="pill">Live audits: off on this server</span>
+          )}
           <span className="pill red">Demo: no real email to dealers</span>
           {requiresLogin ? <button className="btn ghost" style={{ marginLeft: "auto" }} onClick={() => api.logout().then(() => window.location.reload())}>Sign out</button> : null}
         </div>
