@@ -14,6 +14,7 @@ import httpx
 from pydantic import SecretStr
 from rank_bm25 import BM25Okapi
 
+from spyne_gtm.core.http import tls
 from spyne_gtm.core.log import get_logger
 
 log = get_logger(__name__)
@@ -78,6 +79,7 @@ class PineconeStore:
     ) -> None:
         self._index = index
         self._client = httpx.AsyncClient(
+            verify=tls(),
             headers={
                 "Api-Key": api_key.get_secret_value(),
                 "X-Pinecone-API-Version": PINECONE_VERSION,

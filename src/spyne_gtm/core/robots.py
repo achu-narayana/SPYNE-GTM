@@ -13,6 +13,7 @@ from urllib.parse import urljoin, urlsplit
 import httpx
 from protego import Protego
 
+from spyne_gtm.core.http import tls
 from spyne_gtm.core.netguard import NetworkPolicy
 
 MAX_BYTES = 500 * 1024
@@ -46,7 +47,7 @@ RobotsFetcher = Callable[[str, str], Awaitable[RobotsResponse]]
 async def http_fetch(url: str, user_agent: str) -> RobotsResponse:
     """One request without automatic redirects, reading at most ``MAX_BYTES``."""
     async with (
-        httpx.AsyncClient(timeout=10, follow_redirects=False) as client,
+        httpx.AsyncClient(timeout=10, follow_redirects=False, verify=tls()) as client,
         client.stream("GET", url, headers={"User-Agent": user_agent}) as response,
     ):
         body = bytearray()

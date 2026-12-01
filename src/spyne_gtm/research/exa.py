@@ -10,6 +10,8 @@ from typing import Annotated, Any
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
+from spyne_gtm.core.http import tls
+
 EXA_URL = "https://api.exa.ai/search"
 
 
@@ -29,7 +31,10 @@ class ExaClient:
         self, api_key: SecretStr, *, transport: httpx.AsyncBaseTransport | None = None
     ) -> None:
         self._client = httpx.AsyncClient(
-            headers={"x-api-key": api_key.get_secret_value()}, timeout=30.0, transport=transport
+            verify=tls(),
+            headers={"x-api-key": api_key.get_secret_value()},
+            timeout=30.0,
+            transport=transport,
         )
 
     async def aclose(self) -> None:

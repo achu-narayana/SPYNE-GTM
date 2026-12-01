@@ -39,7 +39,7 @@ class Playbook:
     cta_claim: str | None = OWN_VEHICLE_DEMO
     cta: str = (
         "Offer the short demo on one of their own vehicles (cite its claim), then ask one "
-        "short question such as \"Would that be useful?\""
+        'short question such as "Would that be useful?"'
     )
 
     def as_dict(self) -> dict[str, Any]:

@@ -21,6 +21,7 @@ from protego import Protego
 
 from spyne_gtm.core.compliance import ComplianceGuard
 from spyne_gtm.core.config import AppConfig
+from spyne_gtm.core.http import tls
 from spyne_gtm.core.models import SourceType
 from spyne_gtm.core.netguard import NetworkPolicy
 from spyne_gtm.sales.demo import is_reserved_domain
@@ -60,6 +61,7 @@ class PoliteFetcher:
         self._network = network or NetworkPolicy()
         self._user_agent = config.settings.user_agent
         self._client = httpx.AsyncClient(
+            verify=tls(),
             timeout=20.0,
             follow_redirects=False,
             transport=transport,

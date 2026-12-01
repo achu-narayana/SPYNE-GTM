@@ -280,6 +280,12 @@ class Storage:
             row = await session.get(CompanyRow, normalize_domain(domain))
             return None if row is None else Company.model_validate_json(row.payload)
 
+    async def get_companies(self) -> dict[str, Company]:
+        """Every stored company in one query, by domain (pages that list all dealers)."""
+        async with self._db.read() as session:
+            rows = await session.scalars(select(CompanyRow))
+            return {row.domain: Company.model_validate_json(row.payload) for row in rows}
+
     async def save_contact(self, contact: Contact) -> bool:
         """Store a contact unless suppressed. Returns whether it was stored.
 

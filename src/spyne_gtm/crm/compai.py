@@ -16,6 +16,7 @@ from pydantic import SecretStr
 from sqlalchemy import Float, String
 from sqlalchemy.orm import Mapped, mapped_column
 
+from spyne_gtm.core.http import tls
 from spyne_gtm.core.log import get_logger
 from spyne_gtm.core.storage import Base, Database
 from spyne_gtm.crm.base import CrmCompany, CrmHealth, CrmPolicy, DealStage
@@ -59,6 +60,7 @@ class CompAiCrm:
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._client = httpx.AsyncClient(
+            verify=tls(),
             base_url=base_url.rstrip("/"),
             headers={"x-api-key": api_key.get_secret_value()},
             timeout=30.0,

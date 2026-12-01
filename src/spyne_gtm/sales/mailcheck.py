@@ -9,6 +9,8 @@ from dataclasses import dataclass
 
 import httpx
 
+from spyne_gtm.core.http import tls
+
 DOH_URL = "https://cloudflare-dns.com/dns-query"
 
 
@@ -22,7 +24,7 @@ class MailCheck:
 
 async def check_domain(domain: str, *, client: httpx.AsyncClient | None = None) -> MailCheck:
     own = client is None
-    http = client or httpx.AsyncClient(timeout=15)
+    http = client or httpx.AsyncClient(timeout=15, verify=tls())
     try:
         response = await http.get(
             DOH_URL,

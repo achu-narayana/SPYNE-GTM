@@ -3,6 +3,7 @@
 Unknown keys are rejected so that a typo cannot silently change behaviour.
 """
 
+import copy
 import os
 from pathlib import Path
 from typing import Annotated, Any, Literal, Self, TypeVar
@@ -282,9 +283,24 @@ class AppConfig(Strict):
         return CONTACT_PLACEHOLDER not in self.settings.user_agent
 
 
+_YAML_CACHE: dict[Path, tuple[float, Any]] = {}
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)  # the C parser when available
+
+
+def _parse_yaml(path: Path) -> Any:
+    """Parsed YAML, re-read only when the file changes (config is loaded per request)."""
+    stamp = path.stat().st_mtime_ns
+    cached = _YAML_CACHE.get(path)
+    if cached is not None and cached[0] == stamp:
+        return copy.deepcopy(cached[1])
+    data = yaml.load(path.read_text(encoding="utf-8"), Loader=_LOADER)  # noqa: S506
+    _YAML_CACHE[path] = (stamp, data)
+    return copy.deepcopy(data)
+
+
 def read_yaml(path: Path, model: type[M]) -> M:
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data = _parse_yaml(path)
     except FileNotFoundError as exc:
         raise ConfigError(f"missing config file: {path}") from exc
     except yaml.YAMLError as exc:

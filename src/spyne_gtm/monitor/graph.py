@@ -42,13 +42,18 @@ async def build_graph(gtm: GtmServices) -> dict[str, Any]:
         nodes.setdefault(node_id, {"id": node_id, "label": label, "group": group})
         return node_id
 
+    # One query each for companies and posts; score and evidence live on the lead rows.
+    stored = await gtm.storage.get_companies()
+    posts_by_domain: dict[str, list[Any]] = {}
+    for post in await watch.posts():
+        posts_by_domain.setdefault(post.domain, []).append(post)
     for lead in await gtm.leads.all_leads():
-        company = await gtm.storage.get_company(lead.domain)
+        company = stored.get(lead.domain)
         if company is None:
             continue
-        score = await gtm.leads.score(lead.domain)
-        evidence = await gtm.leads.evidence(lead.domain)
-        posts = await watch.posts(lead.domain)
+        score = gtm.leads.score_of(lead)
+        evidence = gtm.leads.evidence_of(lead)
+        posts = posts_by_domain.get(lead.domain, [])
         cid = f"company:{lead.domain}"
         nodes[cid] = {
             "id": cid,

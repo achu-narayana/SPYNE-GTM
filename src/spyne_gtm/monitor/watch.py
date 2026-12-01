@@ -19,6 +19,7 @@ from typing import Any
 
 import httpx
 
+from spyne_gtm.core.http import tls
 from spyne_gtm.core.log import get_logger
 from spyne_gtm.core.models import Provenance, Signal, SignalType, SourceType, utcnow
 from spyne_gtm.crm.base import CrmAdapter, CrmCompany, GtmStage
@@ -57,7 +58,9 @@ class Notifier:
         if not self.url:
             return False
         try:
-            async with httpx.AsyncClient(timeout=10, transport=self._transport) as client:
+            async with httpx.AsyncClient(
+                timeout=10, transport=self._transport, verify=tls()
+            ) as client:
                 response = await client.post(self.url, json={"text": text[:1500]})
             return response.is_success
         except httpx.HTTPError as exc:

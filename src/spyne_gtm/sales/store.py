@@ -127,18 +127,23 @@ class LeadStore:
             return await session.get(LeadRow, domain)
 
     async def evidence(self, domain: str) -> list[Evidence]:
-        row = await self.get(domain)
+        return self.evidence_of(await self.get(domain))
+
+    async def score(self, domain: str) -> IcpScore | None:
+        return self.score_of(await self.get(domain))
+
+    @staticmethod
+    def evidence_of(row: LeadRow | None) -> list[Evidence]:
+        """Evidence stored on a lead row (no query; for pages that list every lead)."""
         if row is None or row.evidence_json is None:
             return []
         return [Evidence.model_validate(e) for e in json.loads(row.evidence_json)]
 
-    async def score(self, domain: str) -> IcpScore | None:
-        row = await self.get(domain)
-        return (
-            None
-            if row is None or row.score_json is None
-            else IcpScore.model_validate_json(row.score_json)
-        )
+    @staticmethod
+    def score_of(row: LeadRow | None) -> IcpScore | None:
+        if row is None or row.score_json is None:
+            return None
+        return IcpScore.model_validate_json(row.score_json)
 
     async def set_stage(self, domain: str, stage: GtmStage) -> None:
         async with self._db.write() as session:

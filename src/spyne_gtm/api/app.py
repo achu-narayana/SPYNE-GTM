@@ -174,11 +174,12 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
         async def work(rt: AgentRuntime) -> list[dict[str, Any]]:
             groups = await GroupStore(rt.gtm.database).all()
             prepared = state.prepared_emails()
+            companies = await rt.gtm.storage.get_companies()
             out = []
             for row in await rt.gtm.leads.all_leads():
                 if (stage and row.stage != stage) or (tier and row.tier != tier):
                     continue
-                company = await rt.gtm.storage.get_company(row.domain)
+                company = companies.get(row.domain)
                 if company is None:
                     continue
                 location = company.locations[0] if company.locations else None
@@ -521,9 +522,11 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
     async def emails() -> list[dict[str, Any]]:
         async def work(rt: AgentRuntime) -> list[dict[str, Any]]:
             out = []
+            companies = await rt.gtm.storage.get_companies()
+            leads = {row.domain: row for row in await rt.gtm.leads.all_leads()}
             for domain, mail in state.prepared_emails().items():
-                company = await rt.gtm.storage.get_company(domain)
-                lead = await rt.gtm.leads.get(domain)
+                company = companies.get(domain)
+                lead = leads.get(domain)
                 if company is None or lead is None:
                     continue
                 out.append(
