@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="660" viewBox="0 0 1280 660" role="img" aria-labelledby="t d">
+  <title id="t">Anatomy of a personalised email</title>
+  <desc id="d">A real draft for Long Motors. Each sentence is tagged: blue sentences cite the dealer's own evidence with a source link, green sentences cite a statement from Spyne's website, grey lines are greetings and questions with no facts.</desc>
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#061A28" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+  <rect width="1280" height="660" rx="28" fill="#F4F6F8"/>
+
+  <g font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="56" y="70" font-size="30" fill="#16181D" font-family="'Roboto Slab', Georgia, serif">Anatomy of a personalised email</text>
+    <text x="56" y="102" font-size="16" fill="#5B6472">A real draft for Long Motors (Georgetown, TX), written by an open model (Qwen) on Groq. Every fact is traceable.</text>
+
+    <!-- email card -->
+    <g transform="translate(56 134)" filter="url(#shadow)">
+      <rect width="700" height="480" rx="22" fill="#FFFFFF"/>
+      <g font-size="14" fill="#5B6472">
+        <text x="28" y="40">From</text><text x="96" y="40" fill="#16181D">Archana · Spyne  <tspan fill="#9AA3AF">(demo preview)</tspan></text>
+        <text x="28" y="66">To</text><text x="96" y="66" fill="#16181D">sales@longmotors.com  <tspan fill="#9AA3AF">→ test inboxes only</tspan></text>
+        <text x="28" y="92">Subject</text><text x="96" y="92" fill="#16181D" font-weight="600">Quick question about your car photos</text>
+      </g>
+      <line x1="28" y1="110" x2="672" y2="110" stroke="#E6E9EE"/>
+
+      <g font-size="15" fill="#16181D">
+        <text x="28" y="146" fill="#5B6472">Hi team,</text>
+
+        <rect x="20" y="166" width="660" height="34" rx="8" fill="#E7EFFF"/>
+        <text x="28" y="189">I noticed your vehicle pages currently lack 360-degree views and video content.</text>
+
+        <text x="28" y="232" fill="#5B6472">This can make it harder for shoppers to fully evaluate a car before visiting.</text>
+
+        <rect x="20" y="252" width="660" height="34" rx="8" fill="#E3F6EC"/>
+        <text x="28" y="275">Spyne creates 360-degree spin views of cars with AI.</text>
+        <rect x="20" y="292" width="660" height="34" rx="8" fill="#E3F6EC"/>
+        <text x="28" y="315">Spyne also makes AI video tours of vehicles.</text>
+
+        <rect x="20" y="332" width="660" height="34" rx="8" fill="#FFF3DC"/>
+        <text x="28" y="355">I would be glad to show this on one of your own vehicles in a short demo.</text>
+
+        <text x="28" y="398" fill="#5B6472">Would you be open to a quick look?</text>
+        <text x="28" y="430" fill="#5B6472">Best, Archana</text>
+      </g>
+      <text x="28" y="462" font-size="12" fill="#9AA3AF">DEMO: written by an interview prototype, not sent by Spyne.</text>
+    </g>
+
+    <!-- annotations -->
+    <g font-size="15">
+      <path d="M736 317 C 800 317, 800 226, 836 226" fill="none" stroke="#275FCE" stroke-width="2"/>
+      <circle cx="836" cy="226" r="5" fill="#275FCE"/>
+      <g transform="translate(852 190)">
+        <rect width="372" height="82" rx="16" fill="#FFFFFF" stroke="#C9D8FB"/>
+        <text x="18" y="30" fill="#275FCE" font-weight="600">E2 · E3  Dealer evidence</text>
+        <text x="18" y="54" fill="#5B6472">No 360 view, no video, measured on its</text>
+        <text x="18" y="72" fill="#5B6472">own vehicle pages (source link kept)</text>
+      </g>
+
+      <path d="M736 420 C 800 420, 800 336, 836 336" fill="none" stroke="#1F9D61" stroke-width="2"/>
+      <circle cx="836" cy="336" r="5" fill="#1F9D61"/>
+      <g transform="translate(852 300)">
+        <rect width="372" height="82" rx="16" fill="#FFFFFF" stroke="#BFE8D2"/>
+        <text x="18" y="30" fill="#1F9D61" font-weight="600">C2 · C3  Spyne claims</text>
+        <text x="18" y="54" fill="#5B6472">Only statements taken from spyne.ai;</text>
+        <text x="18" y="72" fill="#5B6472">invented numbers fail the fact check</text>
+      </g>
+
+      <path d="M736 483 C 800 483, 800 446, 836 446" fill="none" stroke="#C98A12" stroke-width="2"/>
+      <circle cx="836" cy="446" r="5" fill="#C98A12"/>
+      <g transform="translate(852 410)">
+        <rect width="372" height="82" rx="16" fill="#FFFFFF" stroke="#F3DDAE"/>
+        <text x="18" y="30" fill="#C98A12" font-weight="600">C6  Low-friction offer</text>
+        <text x="18" y="54" fill="#5B6472">A demo on their own car instead of</text>
+        <text x="18" y="72" fill="#5B6472">"book a 30-minute call"</text>
+      </g>
+
+      <g transform="translate(852 134)">
+        <text x="0" y="22" fill="#16181D" font-weight="600">Strategy: Gap, no 360 or video</text>
+        <text x="0" y="44" fill="#5B6472">Problem, agitate, solve · social proof · offer</text>
+      </g>
+
+      <g transform="translate(852 520)">
+        <rect width="372" height="74" rx="16" fill="#061A28"/>
+        <text x="18" y="30" fill="#FFFFFF" font-weight="600">Fact check: passed · Critic: pass</text>
+        <text x="18" y="54" fill="#9FB6DD">Then it waits for a person to approve it</text>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="440" viewBox="0 0 1280 440" role="img" aria-labelledby="t d">
+  <title id="t">Spyne GTM</title>
+  <desc id="d">An agentic go-to-market platform for car dealerships: find, audit, score, write, check, approve and follow up.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#061A28"/>
+      <stop offset="0.55" stop-color="#0B2A45"/>
+      <stop offset="1" stop-color="#275FCE"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.82" cy="0.2" r="0.6">
+      <stop offset="0" stop-color="#7FA8FF" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#7FA8FF" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#FFFFFF" stroke-opacity="0.05"/>
+    </pattern>
+    <linearGradient id="chip" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.06"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="440" rx="28" fill="url(#bg)"/>
+  <rect width="1280" height="440" rx="28" fill="url(#grid)"/>
+  <rect width="1280" height="440" rx="28" fill="url(#glow)"/>
+
+  <!-- orbiting knowledge-graph motif -->
+  <g transform="translate(1040 150)" fill="none" stroke="#BFD3FF" stroke-opacity="0.35">
+    <ellipse rx="170" ry="64" transform="rotate(-18)"/>
+    <ellipse rx="120" ry="44" transform="rotate(24)"/>
+    <ellipse rx="210" ry="88" transform="rotate(6)" stroke-dasharray="4 8"/>
+  </g>
+  <g transform="translate(1040 150)">
+    <line x1="0" y1="0" x2="-118" y2="-58" stroke="#BFD3FF" stroke-opacity="0.5"/>
+    <line x1="0" y1="0" x2="134" y2="-40" stroke="#BFD3FF" stroke-opacity="0.5"/>
+    <line x1="0" y1="0" x2="96" y2="72" stroke="#BFD3FF" stroke-opacity="0.5"/>
+    <line x1="0" y1="0" x2="-150" y2="54" stroke="#BFD3FF" stroke-opacity="0.5"/>
+    <line x1="0" y1="0" x2="-20" y2="96" stroke="#BFD3FF" stroke-opacity="0.5"/>
+    <circle r="22" fill="#FFFFFF"/>
+    <circle r="22" fill="none" stroke="#7FA8FF" stroke-width="6" stroke-opacity="0.5"/>
+    <circle cx="-118" cy="-58" r="11" fill="#7BE0A8"/>
+    <circle cx="134" cy="-40" r="9" fill="#7BE0A8"/>
+    <circle cx="96" cy="72" r="12" fill="#FFD27A"/>
+    <circle cx="-150" cy="54" r="8" fill="#BFD3FF"/>
+    <circle cx="-20" cy="96" r="10" fill="#7BE0A8"/>
+    <circle cx="190" cy="40" r="6" fill="#BFD3FF"/>
+    <circle cx="-196" cy="-10" r="5" fill="#FFD27A"/>
+  </g>
+
+  <!-- title -->
+  <g font-family="'Roboto Slab', Georgia, 'Times New Roman', serif" fill="#FFFFFF">
+    <text x="72" y="150" font-size="92" font-weight="300" letter-spacing="-2">Spyne GTM</text>
+  </g>
+  <g font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="76" y="200" font-size="26" fill="#D6E2FF">The agentic go-to-market engine for car dealerships</text>
+    <text x="76" y="236" font-size="18" fill="#9FB6DD">Finds dealers, audits their photos, scores the fit, writes a personal email, checks every fact.</text>
+  </g>
+
+  <!-- pipeline chips -->
+  <g font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#FFFFFF">
+    <g transform="translate(76 292)">
+      <rect width="96" height="44" rx="22" fill="url(#chip)" stroke="#FFFFFF" stroke-opacity="0.25"/>
+      <text x="48" y="28" text-anchor="middle">Find</text>
+    </g>
+    <text x="182" y="320" fill="#7FA8FF" font-size="20">→</text>
+    <g transform="translate(208 292)">
+      <rect width="104" height="44" rx="22" fill="url(#chip)" stroke="#FFFFFF" stroke-opacity="0.25"/>
+      <text x="52" y="28" text-anchor="middle">Audit</text>
+    </g>
+    <text x="322" y="320" fill="#7FA8FF" font-size="20">→</text>
+    <g transform="translate(348 292)">
+      <rect width="104" height="44" rx="22" fill="url(#chip)" stroke="#FFFFFF" stroke-opacity="0.25"/>
+      <text x="52" y="28" text-anchor="middle">Score</text>
+    </g>
+    <text x="462" y="320" fill="#7FA8FF" font-size="20">→</text>
+    <g transform="translate(488 292)">
+      <rect width="104" height="44" rx="22" fill="url(#chip)" stroke="#FFFFFF" stroke-opacity="0.25"/>
+      <text x="52" y="28" text-anchor="middle">Write</text>
+    </g>
+    <text x="602" y="320" fill="#7FA8FF" font-size="20">→</text>
+    <g transform="translate(628 292)">
+      <rect width="112" height="44" rx="22" fill="url(#chip)" stroke="#FFFFFF" stroke-opacity="0.25"/>
+      <text x="56" y="28" text-anchor="middle">Check</text>
+    </g>
+    <text x="750" y="320" fill="#7FA8FF" font-size="20">→</text>
+    <g transform="translate(776 292)">
+      <rect width="124" height="44" rx="22" fill="#FFFFFF"/>
+      <text x="62" y="28" text-anchor="middle" fill="#061A28" font-weight="600">Approve</text>
+    </g>
+  </g>
+
+  <!-- stat strip -->
+  <g font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <g transform="translate(76 372)" fill="#9FB6DD" font-size="15">
+      <text x="0" y="20"><tspan fill="#FFFFFF" font-weight="600" font-size="20">121</tspan>  real dealers audited</text>
+      <text x="230" y="20"><tspan fill="#FFFFFF" font-weight="600" font-size="20">143</tspan>  personalised emails</text>
+      <text x="470" y="20"><tspan fill="#FFFFFF" font-weight="600" font-size="20">608</tspan>  tests passing</text>
+      <text x="660" y="20"><tspan fill="#7BE0A8" font-weight="600" font-size="20">0</tspan>  emails sent to dealers</text>
+    </g>
+  </g>
+</svg>

@@ -1,322 +1,332 @@
-# Spyne GTM Scraper
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="Spyne GTM: the agentic go-to-market engine for car dealerships" width="100%">
+</p>
 
-Collects public business information about car dealerships, dealer groups and marketplaces:
-websites, inventory and photo quality, technology used, and buying signals.
+<p align="center">
+  <a href="https://spyne-gtm.vercel.app"><img alt="Live demo" src="https://img.shields.io/badge/live%20demo-spyne--gtm.vercel.app-275FCE?style=for-the-badge&logo=vercel&logoColor=white"></a>
+  <img alt="Tests" src="https://img.shields.io/badge/tests-608%20passing-1F9D61?style=for-the-badge">
+  <img alt="Cost" src="https://img.shields.io/badge/running%20cost-%240-061A28?style=for-the-badge">
+</p>
 
-**Status:** all five build phases are written and tested on invented local sites and recorded
-replies. **It has not been run against real dealer websites**, and the Docker image has not been
-built. Read [docs/LIMITATIONS.md](docs/LIMITATIONS.md) before relying on results.
+<p align="center">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white">
+  <img alt="LangGraph" src="https://img.shields.io/badge/LangGraph-1.2-1C3C3C?logo=langchain&logoColor=white">
+  <img alt="LangChain" src="https://img.shields.io/badge/LangChain-1.8-1C3C3C?logo=langchain&logoColor=white">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.165-009688?logo=fastapi&logoColor=white">
+  <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black">
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white">
+  <img alt="Playwright" src="https://img.shields.io/badge/Playwright-Crawl4AI-2EAD33?logo=playwright&logoColor=white">
+  <img alt="Groq" src="https://img.shields.io/badge/Groq-gpt--oss%20·%20Qwen-F55036">
+  <img alt="Gemini" src="https://img.shields.io/badge/Gemini-Flash%20Lite-8E75B2?logo=googlegemini&logoColor=white">
+  <img alt="Langfuse" src="https://img.shields.io/badge/Langfuse-tracing-0A0A0A">
+</p>
 
-**New: agent layer (demo).** ICP scoring, multi-agent email drafting with LangGraph, a safety
-gate, approvals, earned auto-send, reply handling, CRM sync, evals and tracing now sit on top of
-the scraper. It runs on invented dealers and writes `.eml` files only; it cannot send real
-email. See **[docs/GTM_AGENTS.md](docs/GTM_AGENTS.md)**. Quick start:
-`.venv\Scripts\python scripts\demo_gtm.py`.
+<p align="center">
+  <b>Find dealers → audit their vehicle photos → score the fit → write a personal email → fact-check it → a human approves.</b><br>
+  Built on free tiers and open models. Every claim in every email links back to its source.
+</p>
 
-**Platform UI.** The frontend lives in [frontend/](frontend/README.md) (React, separate from the
-Python backend). Start the API with `.venv\Scripts\gtm serve`, then run `npm run dev` in
-`frontend/`.
+---
+
+> [!IMPORTANT]
+> **A portfolio demo, not a Spyne product.** It was built for a job interview. Spyne did not write,
+> approve or send any of these emails, and every message says so. **No email is ever sent to a
+> dealer:** test copies go only to the author's own allow-listed inboxes.
 
 ## Contents
 
-- [Setup](#setup)
-- [Commands](#commands)
-- [What a site audit returns](#what-a-site-audit-returns)
-- [Platform collection](#platform-collection)
-- [Fallback, retries and blocking](#fallback-retries-and-blocking)
-- [Configuration reference](#configuration-reference)
-- [Adding a collector](#adding-a-collector)
-- [Adding a CSS extraction schema](#adding-a-css-extraction-schema)
-- [Privacy and outreach law](#privacy-and-outreach-law)
-- [Development](#development)
+- [In 30 seconds](#-in-30-seconds)
+- [By the numbers](#-by-the-numbers)
+- [How it works](#-how-it-works)
+- [The agent graph](#-the-agent-graph)
+- [Anatomy of an email](#-anatomy-of-an-email)
+- [Outbound and inbound strategy](#-outbound-and-inbound-strategy)
+- [The safety gate](#-the-safety-gate)
+- [Architecture](#-architecture)
+- [The platform](#-the-platform)
+- [Quick start](#-quick-start)
+- [Deploy for free](#-deploy-for-free)
+- [Project layout](#-project-layout)
+- [Responsible by design](#-responsible-by-design)
+- [Honest limits](#-honest-limits)
 
-## Setup
+## ⚡ In 30 seconds
 
-Needs Python 3.11 or newer and [uv](https://docs.astral.sh/uv/). Developed on Windows 11 with
-Python 3.13.
-
-```powershell
-uv venv .venv --python 3.13
-uv pip install --python .venv -e ".[dev]"
-.venv\Scripts\crawl4ai-setup          # installs the browsers
-```
-
-On macOS and Linux the programs are in `.venv/bin/`. Then:
-
-1. **Set a contact.** Replace `CONTACT-NOT-SET` in `user_agent`
-   ([config/settings.yaml](config/settings.yaml)) with a URL or business mailbox. The website
-   commands refuse to run without it.
-2. **Secrets (optional).** Copy `.env.example` to `.env`. `ANTHROPIC_API_KEY` enables LLM
-   extraction, which is billed by usage and capped by `llm.max_spend_usd_per_run`.
-3. **Agent Reach (optional, for search and platforms).** Install from GitHub only, following its
-   [install guide](https://github.com/Panniantong/Agent-Reach/blob/main/docs/install.md):
-
-   ```powershell
-   uv tool install https://github.com/Panniantong/Agent-Reach/releases/latest/download/agent-reach.zip
-   agent-reach setup
-   ```
-
-   The PyPI package named `agent-reach` is a different project. Do not install it. This project
-   was tested with 1.6.1. `gtm channels` shows what works.
-
-### Docker
-
-```bash
-docker build -f docker/Dockerfile -t spyne-gtm .
-docker run --rm -v "$PWD/data:/app/data" -v "$PWD/out:/app/out" --env-file .env spyne-gtm channels
-```
-
-Add `--build-arg WITH_AGENT_REACH=true` for search and platform collection. Mounted folders
-must be writable by user 10001.
-
-## Commands
-
-Activate the environment, or call `.venv\Scripts\gtm`. Run from the project root, or pass
-`--config-dir`. Results are JSON on standard output and logs go to standard error. Exit codes:
-0 success, 1 the work did not succeed, 2 wrong usage or configuration.
-
-```bash
-gtm discover --query "used car dealer Austin" --limit 20
-gtm discover                                   # queries built from config/icp.yaml
-gtm audit-site https://dealer.example
-gtm contacts https://dealer.example
-gtm signals --source reddit --query "car listing photos" --since 7d
-gtm jobs --source linkedin --keywords "automotive photographer" --location Texas --allow-high-risk
-gtm run --pipeline dealer_site_audit --input dealers.csv --concurrency 10
-gtm channels
-gtm export --format csv --out ./out
-gtm purge
-```
-
-`--allow-high-risk` is required for LinkedIn, Facebook, Instagram and X, whose terms restrict
-automated access. Using it is your decision and your responsibility.
-
-### Batches
-
-`gtm run` reads a CSV file with a header row:
-
-| Pipeline | Columns |
-|---|---|
-| `dealer_site_audit`, `contact_discovery` | `url`, `website` or `domain` |
-| `dealer_discovery` | `query` |
-| `signal_monitor` | `query`; optional `source` (default `search`), `since`, `location` |
-
-Running the same file again continues an interrupted run: jobs that succeeded, were blocked or
-were skipped are not repeated, and failed ones are retried. Use `--fresh` to repeat everything,
-for example in a scheduled signal monitor. Run one `gtm` process per database.
-
-Each job crawls up to `crawl.concurrency` pages at once, so `--concurrency 10` can mean 50
-browser pages. Requests to any one host stay rate limited.
-
-### Demo
-
-```bash
-python scripts/demo_audit.py                     # three invented sites on this machine
-python scripts/demo_audit.py URL URL URL         # real sites; needs the contact set
-```
-
-## What a site audit returns
-
-A company record with name, address, business phone, generic mailboxes, social pages,
-inventory count and page URLs, careers and team pages, technology hits with their evidence, and
-a photo audit: average photos per vehicle page, 360 view and video detection, and median image
-size over a sample. Named people come from public team pages, with their titles only. Hiring
-signals come from careers pages.
-
-Values that could not be determined are null. `false` for 360 or video means "not detected in
-the sampled pages". `confidence` is a rough completeness score, not a probability.
-
-## Platform collection
-
-Platform jobs go through Agent Reach, read-only. By default no browser and no login are used.
-
-| Source | Available by default | Notes |
+| 🔎 **Find and understand** | ✍️ **Reach out** | 🛡️ **Stay safe** |
 |---|---|---|
-| Web search | search | Exa's free allowance is small |
-| GitHub | search, read | anonymous API, 60 requests an hour |
-| YouTube | search, read, subtitle | |
-| Reddit | search, read | public index; `subreddit` needs a login |
-| LinkedIn | jobs, read (with `--allow-high-risk`) | no company or people pages |
-| Facebook | search (with `--allow-high-risk`) | experimental |
-| X, Instagram | disabled | no usable public route in testing |
+| Crawls dealer websites politely (robots.txt, rate limits, a contact in the User-Agent) with Crawl4AI, Playwright and Agent Reach. | Picks a sales strategy from each dealer's own evidence and writes a short, specific email with free open models. | A fact check rejects any number or claim without a source; a second model critiques tone. |
+| Measures photos per car, photo size, 360 views, video, stock, hiring posts, website platform and imagery vendor. | Follows up on day 3 with something useful and on day 7 with a polite close and a booking link. | Nothing sends without approval; auto-send must be *earned* from 30+ good human decisions. |
+| Scores each dealer against an ICP rubric and explains every point. | Sorts replies (interested, question, unsubscribe, bounce…) and updates the CRM. | A kill switch, suppression lists, daily limits and test-only delivery are enforced in code. |
 
-- Web search and the public Reddit, LinkedIn, Facebook and X routes share Exa's allowance. A
-  rate limit pauses them for an hour, for every tool on the machine that uses Agent Reach.
-- Reading a Reddit or LinkedIn page follows that site's robots.txt, which may refuse it.
+## 📊 By the numbers
 
-To use a logged-in route, first run Agent Reach under a separate OS user or container whose
-only browser holds a **burner** account: it can otherwise copy the login from your own Chrome.
-Then add and log in to the channel with Agent Reach itself, list it in
-`agent_reach.burner_channels`, and pass `--allow-high-risk`. This project never logs in or
-handles passwords. The logged-in route is untested.
+| | |
+|---:|---|
+| **121** | real US dealers audited from their public websites |
+| **143** | personalised emails, one per dealer, all passing the fact check |
+| **124** | of them written by free AI models (gpt-oss-120b, Qwen, Gemini); the other 19 by a grounded template |
+| **66** | dealers with links to the actual photos on their vehicle pages |
+| **6** | outreach playbooks chosen automatically from evidence |
+| **608** | automated tests passing |
+| **$0** | monthly running cost (free tiers only) |
+| **0** | emails sent to dealers |
 
-## Fallback, retries and blocking
+## 🧭 How it works
 
-Web pages are fetched with Crawl4AI. Incomplete pages get a second pass in Playwright. Rate
-limits and server errors are retried with backoff, honouring `Retry-After`. Refusals (401, 403,
-challenge pages) are reported as `blocked` and not worked around. Repeated failures open a
-circuit breaker for that host. Every step is logged with its reason.
+```mermaid
+flowchart TB
+    classDef data fill:#E7EFFF,stroke:#275FCE,color:#061A28
+    classDef ai fill:#061A28,stroke:#061A28,color:#FFFFFF
+    classDef human fill:#FFF3DC,stroke:#C98A12,color:#3A2A05
+    classDef safe fill:#E3F6EC,stroke:#1F9D61,color:#0B3B24
 
-`stealth.domains` is empty. List a domain there only if you have permission to crawl it that
-way.
-
-## Configuration reference
-
-All files are in [config/](config/). Unknown keys are rejected.
-
-### settings.yaml
-
-| Key | Meaning |
-|---|---|
-| `user_agent` | how the crawler identifies itself; must contain a contact |
-| `database_url` | SQLite by default; `postgresql+asyncpg://...` with the `postgres` extra |
-| `logging.level`, `logging.json` | log detail and format |
-| `llm.*` | enable, model (`provider/model`), token and spend limits, prices per model |
-| `proxy.enabled` | use `GTM_PROXY_URL`; off by default |
-| `cache.url_ttl_seconds`, `cache.llm_ttl_seconds` | how long results are reused |
-| `retention_days.*` | how long each record kind is kept |
-| `retention_days.purge_on_start` | delete expired records when a command starts |
-| `crawl.concurrency`, `max_depth`, `max_pages_per_domain`, `vdp_sample_size` | size of a crawl |
-| `crawl.page_timeout_ms`, `scroll_delay_seconds`, `scroll_max_steps`, `settle_seconds` | patience per page |
-| `crawl.profile_dir` | persistent browser profile for the first-pass browser |
-| `playwright.*` | enable the fallback and set its waits |
-| `stealth.domains` | domains crawled with stealth patches |
-| `agent_reach.timeout_seconds`, `burner_channels` | platform calls |
-| `compliance.domain_blocklist`, `domain_allowlist` | where requests may go |
-| `compliance.do_not_contact_file` | suppression list: one email, domain or `name:Full Name` per line |
-| `compliance.generic_mailboxes` | mailbox names that count as business addresses |
-
-### Other files
-
-| File | Content |
-|---|---|
-| `sources.yaml` | per source: `enabled`, `tos_risk`, `respect_robots`, `experimental` |
-| `rate_limits.yaml` | requests per minute, burst, jitter, retries, backoff, circuit breaker; overrides per source and domain |
-| `icp.yaml` | entity search terms, regions, signal phrases, competitors, photo vendors |
-| `fingerprints.yaml` | technology detection patterns |
-
-Environment variables (or `.env`): `ANTHROPIC_API_KEY`, `GTM_CONFIG_DIR`, `GTM_USER_AGENT`,
-`GTM_DATABASE_URL`, `GTM_LLM_PROVIDER`, `GTM_LOG_LEVEL`, `GTM_PROXY_URL`.
-
-## Adding a collector
-
-**A browser collector** subclasses `PageCollector`
-([page_base.py](src/spyne_gtm/collectors/page_base.py)) and implements `_load_many`. For each
-URL it must call `_wait_turn` before the request (this applies the rate limiter and circuit
-breaker), block requests to private addresses with `block_private_requests`, and pass the
-response to `_judge`. Checks, cache and logging come from the base class.
-
-**A platform or API collector** subclasses `BaseCollector`
-([base.py](src/spyne_gtm/core/base.py)):
-
-```python
-class ExampleCollector(BaseCollector):
-    name = "example"
-
-    def supports(self, job: ScrapeJob) -> bool:
-        return job.source_type is SourceType.GITHUB
-
-    async def collect(self, job: ScrapeJob) -> CollectionResult:
-        # Report expected failures as outcomes instead of raising.
-        return CollectionResult(outcome=CollectOutcome.OK)
+    subgraph U["1 · Understand the dealer"]
+        direction LR
+        A["🔎 Discover<br/>Exa web search"]:::data --> B["🕷️ Audit website<br/>Crawl4AI · Playwright"]:::data
+        B --> C["🧾 Evidence<br/>photos · 360 · video<br/>stock · hiring"]:::data
+        C --> D["🎯 ICP score<br/>rules, explained"]:::data
+    end
+    subgraph W["2 · Write the email"]
+        direction LR
+        E["🧠 Strategy<br/>6 playbooks"]:::ai --> F["✍️ Writer<br/>gpt-oss · Qwen · Gemini"]:::ai
+        F --> G{"✅ Fact<br/>check"}:::safe
+        G -- "fails: retry" --> F
+        G --> H["🧐 Critic"]:::ai
+    end
+    subgraph R["3 · Reach out, safely"]
+        direction LR
+        I["🙋 Human<br/>approval"]:::human --> J["🛡️ Safety<br/>gate"]:::safe
+        J --> K["📬 Outbox /<br/>test inboxes"]:::safe
+        K --> L["💬 Replies sorted<br/>CRM updated"]:::data
+        L -. "no reply" .-> M["🔁 Day 3 nurture<br/>Day 7 close"]:::ai
+    end
+    U --> W --> R
 ```
 
-Register it in the list of platform collectors in
-[runtime.py](src/spyne_gtm/pipelines/runtime.py). The router takes the first healthy collector
-that supports the job, after applying compliance and rate limits. A new source also needs a
-`SourceType`, a rule in `sources.yaml` and, for a platform, its domains in `PLATFORM_DOMAINS`
-([compliance.py](src/spyne_gtm/core/compliance.py)). Keep collectors read-only, and test them
-with recorded replies.
+## 🕸️ The agent graph
 
-## Adding a CSS extraction schema
+Each email is a [LangGraph](https://github.com/langchain-ai/langgraph) run with a SQLite
+checkpoint, so it can pause for a human and resume exactly once.
 
-Create `src/spyne_gtm/extractors/css_schemas/<platform>.json`:
-
-```json
-{
-  "name": "platform_inventory",
-  "page_types": ["inventory"],
-  "detect": ["text that appears only in this platform's page source"],
-  "verified_on": "https://the-real-page-you-checked.example/inventory",
-  "schema": {
-    "name": "vehicles",
-    "baseSelector": ".vehicle-card",
-    "fields": [{ "name": "url", "selector": "a", "type": "attribute", "attribute": "href" }]
-  }
-}
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> research
+    research --> write: scored, not ruled out
+    research --> [*]: tier D or disqualified
+    write --> ground
+    ground --> critic: every fact cited
+    ground --> write: retry once with the problems
+    ground --> save: still failing → grounded template
+    critic --> write: revise
+    critic --> save: pass
+    save --> approval: awaiting approval
+    approval --> send: approved (content hash bound)
+    approval --> crm: rejected
+    send --> crm
+    crm --> [*]
 ```
 
-`schema` uses Crawl4AI's `JsonCssExtractionStrategy` format. Write selectors from a page you
-fetched, set `verified_on`, and save a trimmed copy as a test fixture. Schemas are tried in
-file-name order; the first that matches and returns items wins. The audit uses the `url` field
-to find vehicle pages when the crawl found none.
+No agent has tools. Models only return validated data (Pydantic), and ordinary code does every
+action. Web text is wrapped as data and checked for prompt-injection, so a dealer page that says
+*"ignore previous instructions"* changes nothing.
 
-[fingerprints.yaml](config/fingerprints.yaml) ships unverified. Confirm each pattern on a real
-page, then set `verified: true`.
+## ✉️ Anatomy of an email
 
-## Privacy and outreach law
+<p align="center">
+  <img src="docs/assets/email-anatomy.svg" alt="A real draft for Long Motors with each sentence tagged by its source" width="100%">
+</p>
 
-This is a summary for planning, not legal advice. Have counsel review it before any outreach.
+Every factual sentence cites an evidence id (measured on the dealer's own site, with the URL kept)
+or a claim id (a statement taken from spyne.ai). Greetings and questions state no facts. The fact
+check refuses invented numbers: *"More than **9,000** dealerships use Spyne"* fails, because the
+source says 3,600.
 
-**What the tool limits.** In structured records it keeps business data only: generic mailboxes
-such as `sales@`, business phone numbers, and names with titles from public team pages. It does
-not store personal emails or phones there. Raw page text is stored as fetched, so it can contain
-personal data, and is deleted after `retention_days.raw_documents`.
+## 🎯 Outbound and inbound strategy
 
-- **GDPR (EU and UK).** A named person's name and title are personal data even when public. You
-  need a lawful basis (usually documented legitimate interests), must tell people you hold data
-  obtained from elsewhere (Article 14), and must honour access, erasure and objection requests.
-  Objection to direct marketing is absolute. UK PECR and national e-privacy rules add consent
-  requirements for some electronic marketing.
-- **India DPDP Act 2023.** It excludes personal data that the person themselves made publicly
-  available, or that is published under a legal duty. A company listing its staff is not clearly
-  within that exclusion, so do not assume it applies. Otherwise processing generally needs
-  consent or a listed legitimate use, and the 2025 Rules phase in obligations. Confirm the dates
-  that apply to you.
-- **CAN-SPAM (US).** It governs sending, including business-to-business mail: accurate headers
-  and subject lines, identification as an advertisement, a postal address, a working opt-out
-  honoured within 10 business days. It restricts address harvesting from sites that prohibit it.
-  CASL (Canada) and some US state privacy laws are stricter.
+The strategy is chosen by code, so a person can see **why** an email says what it says.
 
-For the outreach stage: load opt-outs into the do-not-contact list (or replace the
-`DoNotContact` hook with your CRM), record where each contact came from (`provenance`), and
-delete data you no longer need.
+| Playbook | Trigger in the evidence | The email |
+|---|---|---|
+| 🧑‍💼 **Trigger: hiring post** | Hiring a vehicle photographer or similar | Opens on the job post; offers a way to scale photo work |
+| 📈 **Trigger: growth** | Expansion news | More stock means more cars to photograph |
+| 🤝 **Works alongside a vendor** | Already uses an imagery tool | Acknowledges it, adds what it lacks, never criticises it |
+| 🔄 **Gap: no 360 or video** | Missing on vehicle pages | Problem → why it matters → fix (PAS) |
+| 🖼️ **Gap: few or small photos** | Under 20 photos or under 1000 px | Same PAS shape, about photo quality |
+| 👀 **Observation** | Nothing stronger | One specific, checkable fact |
 
-## Deploying (free: Render + Vercel)
+```mermaid
+flowchart LR
+    classDef out fill:#275FCE,stroke:#275FCE,color:#FFFFFF
+    classDef in fill:#1F9D61,stroke:#1F9D61,color:#FFFFFF
+    D0["Day 0 · Outbound<br/>trigger → value → social proof<br/>→ demo on their own car"]:::out --> D3["Day 3 · Inbound nurture<br/>a new insight + free dealer tools"]:::in
+    D3 --> D7["Day 7 · Inbound close<br/>polite last note + self-serve booking link"]:::in
+    D0 -. "any reply stops the sequence" .-> R(("💬"))
+```
 
-The website goes on Vercel and the API on Render. Vercel forwards `/api/*` to Render
-([frontend/vercel.json](frontend/vercel.json)), so the browser sees one site and the sign-in
-cookie works.
+## 🛡️ The safety gate
 
-1. **Render:** New, then Blueprint, then pick this repository. It reads
-   [render.yaml](render.yaml). Enter `GTM_APP_PASSWORD` (required), `GROQ_API_KEY` and
-   `GEMINI_API_KEY` when asked. Check the service address is
-   `https://spyne-gtm-api.onrender.com`; if Render chose another, put it in
-   `frontend/vercel.json`.
-2. **Vercel:** Add New, then Project, then import this repository and set the Root Directory
-   to `frontend`. Deploy.
+The only route to sending. It fails closed, and every check is code, not a prompt.
 
-The hosted copy loads real dealers from `data_public/dealers.jsonl` (public business data
-from their own websites, company mailboxes only; refresh it with
-`python scripts/export_public_leads.py` after new audits) and the invented `.test` dealers.
-The safety gate never sends to real dealers; their emails stay as previews.
+```mermaid
+flowchart LR
+    classDef c fill:#FFFFFF,stroke:#C9D8FB,color:#061A28
+    classDef ok fill:#E3F6EC,stroke:#1F9D61,color:#0B3B24
+    classDef no fill:#FBE1E3,stroke:#C0392B,color:#5A0E12
+    S(["✍️ Approved<br/>draft"]) --> GATE
+    subgraph GATE["🛡️ Safety gate: every check is code, fails closed"]
+        direction TB
+        K1["1 · Kill switch off"]:::c --> K2["2 · Reserved test domain"]:::c --> K3["3 · Company mailbox,<br/>never a person"]:::c --> K4["4 · Not suppressed or<br/>do-not-contact"]:::c
+        K5["5 · Approval matches the<br/>exact content hash"]:::c --> K6["6 · Fact check passed"]:::c --> K7["7 · CAN-SPAM footer,<br/>opt-out, disclaimer"]:::c --> K8["8 · Daily and<br/>per-company limits"]:::c
+        K4 --> K5
+    end
+    GATE -- "all pass" --> OK(["📬 Outbox /<br/>test inboxes"]):::ok
+    GATE -. "any check fails" .-> X(["⛔ Refused<br/>and logged"]):::no
+```
 
-Limits of the free plans: the API sleeps after 15 minutes idle (the first visit takes about
-a minute), its data resets to the demo dealers on each restart or deploy, and live website
-audits are off (no browser in 512 MB). No email is sent from the hosted copy.
+**Earned autonomy:** auto-send stays locked until a person has made 30+ decisions with 90%+
+approved unedited, no factual rejections, low bounce and unsubscribe rates, and the evals pass.
+A breach locks it again.
 
-## Development
+## 🏗️ Architecture
+
+```mermaid
+flowchart LR
+    classDef edge fill:#061A28,stroke:#061A28,color:#FFFFFF
+    classDef svc fill:#E7EFFF,stroke:#275FCE,color:#061A28
+    classDef ext fill:#F4F6F8,stroke:#9AA3AF,color:#16181D
+
+    U(("👤 Browser")) --> V["Vercel<br/>React 19 + Vite"]:::edge
+    V -- "/api/* (same origin)" --> R["Render<br/>FastAPI + LangGraph"]:::edge
+    R --> DB[("SQLite<br/>leads · drafts · checkpoints")]:::svc
+    R --> LR["LLM router<br/>quotas · cache · fallback"]:::svc
+    LR --> G1["Groq<br/>gpt-oss-120b · Qwen"]:::ext
+    LR --> G2["Gemini<br/>Flash Lite"]:::ext
+    LR --> G3["OpenRouter<br/>:free models"]:::ext
+    R --> X1["Exa<br/>discovery"]:::ext
+    R --> X2["Pinecone<br/>claims memory"]:::ext
+    R --> X3["Langfuse<br/>traces"]:::ext
+    R --> X4["Comp AI CRM<br/>open source"]:::ext
+    C["Crawler<br/>Crawl4AI · Playwright · Agent Reach"]:::svc --> DB
+```
+
+| Layer | Tools |
+|---|---|
+| **Collection** | Crawl4AI, Playwright, Agent Reach (read-only), robots.txt, per-site rate limits, circuit breakers |
+| **Agents** | LangGraph 1.2 (checkpoints, `interrupt()` for approvals), LangChain, Pydantic-validated outputs |
+| **Models** | Groq (gpt-oss-120b, gpt-oss-20b, Qwen), Gemini Flash Lite, OpenRouter `:free`; paid models refused in code |
+| **Memory and research** | Pinecone integrated inference with a local BM25 fallback, Exa search |
+| **Observability** | Langfuse traces with secret redaction, offline evals (ICP, grounding, replies, injection) |
+| **Platform** | FastAPI, password sign-in (HMAC session cookie), React 19, Vite 8, 3d-force-graph |
+| **CRM** | [Comp AI CRM](https://github.com/trycompai/crm) over REST, or a built-in local CRM |
+
+## 🖥️ The platform
+
+| Page | What you can do |
+|---|---|
+| **Overview** | Pipeline at a glance; draft emails for the top leads in one click |
+| **Leads** | Every dealer: score and why, location with a map link, contacts (email, phone, LinkedIn…), photo previews, evidence with source links |
+| **Emails** | All 143 personalised emails with their strategy; send a test copy to your own inboxes |
+| **Approvals** | Approve, edit or reject drafts; see the fact check and the critic |
+| **Automation** | Switch the daily autopilot on, choose tiers and a daily limit, run it now |
+| **Replies / Alerts** | Sorted replies; new posts found on dealer websites |
+| **Analytics** | Funnel, tiers, score spread, model usage and gate refusals |
+| **Graph** | An interactive 3D knowledge graph of dealers, groups, vendors and signals |
+| **Controls** | Kill switch, earned autonomy, limits and the subject-line A/B test |
+
+The live demo is at **[spyne-gtm.vercel.app](https://spyne-gtm.vercel.app)**; the platform pages
+need a password (ask the author).
+
+## 🚀 Quick start
 
 ```powershell
-.venv\Scripts\pytest                      # everything except live tests
-.venv\Scripts\pytest -m "not browser"     # fast: no Chromium (about a minute)
-.venv\Scripts\ruff check .
-.venv\Scripts\mypy
+# 1. Python backend (Windows shown; use .venv/bin on macOS or Linux)
+uv venv --python 3.13
+uv pip install -e ".[agents,api,dev]"
+copy .env.example .env          # add free keys: GROQ_API_KEY, GEMINI_API_KEY, ...
+
+# 2. Load the dealers and score them
+.venv\Scripts\gtm leads load data_public\dealers.jsonl
+.venv\Scripts\gtm leads load data_synthetic\leads.jsonl
+.venv\Scripts\gtm leads score
+
+# 3. Run the platform (API + built website on one address)
+cd frontend; npm install; npm run build; cd ..
+.venv\Scripts\gtm serve --open
 ```
 
-Tests use no external network. Browser tests drive a local Chromium against local servers and
-take several minutes. Live smoke tests are opt-in: set `GTM_LIVE_TESTS=1` and run
-`pytest -m live`.
+<details>
+<summary><b>More commands</b></summary>
 
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the design and the upstream behaviour it
-works around.
+```powershell
+.venv\Scripts\python scripts\demo_gtm.py              # the whole loop on invented dealers, offline
+.venv\Scripts\gtm campaign run --tiers A,B --limit 5    # draft first emails
+.venv\Scripts\gtm daily run                            # the daily autopilot, with a digest
+.venv\Scripts\gtm eval run                             # offline evals (ICP, grounding, replies, injection)
+.venv\Scripts\python scripts\prepare_emails.py         # a personalised email for every dealer
+.venv\Scripts\python scripts\collect_photo_links.py    # photo links from audited vehicle pages
+.venv\Scripts\pytest                                   # 608 tests
+```
+
+</details>
+
+## ☁️ Deploy for free
+
+| | Service | Config |
+|---|---|---|
+| 🌐 Website | **Vercel** (Hobby) | [`frontend/vercel.json`](frontend/vercel.json): builds Vite, forwards `/api/*` to Render |
+| ⚙️ API | **Render** (free web service) | [`render.yaml`](render.yaml): Blueprint; set `GTM_APP_PASSWORD` and model keys in the dashboard |
+
+The browser sees one site, so the sign-in cookie stays `HttpOnly; SameSite=strict; Secure`.
+The free API sleeps after 15 idle minutes and resets to the shipped data on restart.
+
+## 🗂️ Project layout
+
+```text
+src/spyne_gtm/
+├── collectors/     Crawl4AI, Playwright and Agent Reach clients, the crawl frontier
+├── extractors/     vehicle pages (photos, 360, video), inventory, tech fingerprints
+├── pipelines/      dealer discovery and site audits
+├── sales/          leads, evidence, ICP scoring, dealer groups, personas
+├── agents/         LangGraph graph, writer, critic, strategy, replies, follow-ups, autopilot
+├── outreach/       fact check, safety gate, composing, delivery, autonomy, experiments
+├── llm/            the free-model router with quotas, cache and fallbacks
+├── crm/            local CRM and the Comp AI CRM client
+├── monitor/        website watch and the knowledge graph
+└── api/            FastAPI app and password sign-in
+frontend/           React platform (separate from the backend)
+data_public/        121 real dealers (public business data) and their 143 emails
+data_synthetic/     25 invented .test dealers for offline demos and tests
+docs/               architecture, agents, security, limitations, the scraper manual
+```
+
+## 🤝 Responsible by design
+
+- **Public business data only:** company mailboxes such as `info@`/`sales@`, never a person's
+  address; no scraping behind logins; read-only social collection.
+- **Polite crawling:** robots.txt on by default, a contact in the User-Agent, per-site rate limits
+  with jitter, backoff on 429/5xx and a circuit breaker per domain.
+- **Compliance hooks:** domain block and allow lists, do-not-contact list, data-retention TTL, and
+  high-risk sources (LinkedIn, Instagram, Facebook, X) behind an explicit flag.
+- **Secrets stay in `.env`** and are redacted from logs and traces.
+- **No real outreach:** reserved test domains, test-only delivery, a "not sent by Spyne" footer.
+
+More in [docs/AGENT_SECURITY.md](docs/AGENT_SECURITY.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## 🔍 Honest limits
+
+- Photo links exist for 66 of 121 real dealers. Most of the rest load their inventory with a
+  JavaScript widget the crawler does not follow; about 11 block crawlers.
+- Some dealers expose little data, so their emails are generic; edit those before use.
+- Free model quotas run out; the system then falls back to other free models or the grounded template.
+- ICP weights are a reasoned rubric, not trained on real sales outcomes.
+
+See [docs/LIMITATIONS.md](docs/LIMITATIONS.md). The full scraping manual (setup, every command,
+configuration, adding collectors) is in **[docs/SCRAPER.md](docs/SCRAPER.md)**.
+
+---
+
+<p align="center">
+  Built by <b>Archana Surawi</b> as an interview project.<br>
+  <sub>Not affiliated with or endorsed by Spyne. Product statements are quoted from spyne.ai for the demo.</sub>
+</p>
