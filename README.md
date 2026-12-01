@@ -26,6 +26,17 @@
   Built on free tiers and open models. Every claim in every email links back to its source.
 </p>
 
+## 🎬 Watch the demo
+
+<p align="center">
+  <a href="https://github.com/achu-narayana/SPYNE-GTM/releases/download/demo-video/spyne-gtm-demo.mp4"><img src="docs/assets/demo-preview.gif" alt="12-second preview: the title, an AI writing a cited email, and the fact check striking out an invented number" width="80%"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/achu-narayana/SPYNE-GTM/releases/download/demo-video/spyne-gtm-demo.mp4"><img src="docs/assets/demo-poster.jpg" alt="Play the 2-minute demo video" width="80%"></a><br>
+  <sub><b><a href="https://github.com/achu-narayana/SPYNE-GTM/releases/download/demo-video/spyne-gtm-demo.mp4">▶ Play the 2-minute video</a></b> (MP4, 8 MB) · <a href="https://github.com/achu-narayana/SPYNE-GTM/releases/tag/demo-video">release page</a> · the dealer shown is an invented demo dealer run through the real pipeline</sub>
+</p>
+
 ---
 
 > [!IMPORTANT]
@@ -35,6 +46,7 @@
 
 ## Contents
 
+- [Watch the demo](#-watch-the-demo)
 - [In 30 seconds](#-in-30-seconds)
 - [By the numbers](#-by-the-numbers)
 - [How it works](#-how-it-works)
