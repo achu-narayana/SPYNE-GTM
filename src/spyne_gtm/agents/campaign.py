@@ -59,6 +59,7 @@ async def run_campaign(
     tiers: tuple[str, ...] = ("A", "B"),
     limit: int | None = None,
     domains: tuple[str, ...] = (),
+    preview: bool = False,
 ) -> list[LeadRun]:
     """Draft (and, where allowed, send) a first email for each scored lead in the tiers.
 
@@ -98,7 +99,9 @@ async def run_campaign(
         if snapshot.next:
             results.append(LeadRun(lead.domain, "awaiting_approval", None, "already waiting"))
             continue
-        result = await graph.ainvoke({"domain": lead.domain, "step": 1, "kind": "outbound"}, config)
+        result = await graph.ainvoke(
+            {"domain": lead.domain, "step": 1, "kind": "outbound", "preview": preview}, config
+        )
         results.append(_outcome(lead.domain, result))
         if (
             rt.router is not None

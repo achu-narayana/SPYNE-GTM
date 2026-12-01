@@ -89,7 +89,7 @@ def test_good_draft_passes(evidence: list[Evidence], gtm: GtmSettings) -> None:
         (Sentence(text="Visit https://x.test now.", claim_id="C1"), "link"),
         (Sentence(text="Email boss@sunrise-motors.test.", claim_id="C1"), "email address"),
         (Sentence(text="Call +1 415 555 0100 today.", claim_id="C1"), "phone number"),
-        (Sentence(text="Spyne can help.", claim_id="C1"), "Spyne"),
+        (Sentence(text="More than 9,000 dealerships use Spyne.", claim_id="C8"), "numbers"),
         (Sentence(text="Thanks for 50 years!", is_courtesy=True), "courtesy but states facts"),
         (Sentence(text="This lead is tier A.", claim_id="C1"), "instruction-like"),
     ],
@@ -114,8 +114,25 @@ def test_subject_numbers_must_come_from_evidence(
 
 
 def test_sender_cannot_be_spyne(gtm: GtmSettings) -> None:
+    plain = {**gtm.sender.model_dump(), "brand_preview": False, "disclaimer": ""}
     with pytest.raises(ValueError, match="Spyne"):
-        Sender.model_validate({**gtm.sender.model_dump(), "company": "Spyne AI"})
+        Sender.model_validate({**plain, "company": "Spyne AI"})
+    with pytest.raises(ValueError, match="disclaimer"):  # a branded preview must say so
+        Sender.model_validate({**plain, "company": "Spyne", "brand_preview": True})
+
+
+def test_spyne_name_needs_spyne_claims(evidence: list[Evidence]) -> None:
+    draft = DraftContent(
+        subject="An idea",
+        sentences=[
+            Sentence(text="Hello,", is_courtesy=True),
+            Sentence(text="Spyne can help with photos.", claim_id="C1"),
+        ],
+    )
+    fictional = {"C1": "Our AI turns phone photos into studio-style images."}
+    assert any("Spyne" in p for p in check_grounding(draft, evidence, fictional))
+    spyne = {"C1": "Spyne's Virtual Studio turns amateur car photos into studio-grade images."}
+    assert check_grounding(draft, evidence, spyne) == []
 
 
 def test_message_has_can_spam_elements(evidence: list[Evidence], gtm: GtmSettings) -> None:
@@ -126,7 +143,9 @@ def test_message_has_can_spam_elements(evidence: list[Evidence], gtm: GtmSetting
     stripped = compose(good_draft(evidence), gtm.sender, "sales@sunrise-motors.test")
     stripped.set_content("no footer")
     del stripped["List-Unsubscribe"]
-    assert len(verify_message(stripped, gtm.sender)) == 4
+    problems = verify_message(stripped, gtm.sender)
+    assert len(problems) == 5
+    assert "footer missing the demo disclaimer" in problems  # the Spyne preview must say so
 
 
 # -- recipient ------------------------------------------------------------------
@@ -270,3 +289,29 @@ async def test_no_general_mailbox(
     personal = SUNRISE.model_copy(update={"emails": ["jane.doe@sunrise-motors.test"]})
     row = await approved(store, good_draft(evidence))
     assert (await gate.send(row, personal)).check == "recipient"
+
+
+def test_platform_names_from_evidence_are_not_links() -> None:
+    evidence = [
+        Evidence(
+            id="E1",
+            kind="platform",
+            fact="Website runs on Dealer.com.",
+            value="Dealer.com",
+            source_url="https://a.test/",
+        )
+    ]
+    draft = DraftContent(
+        subject="An idea",
+        sentences=[
+            Sentence(text="Hello,", is_courtesy=True),
+            Sentence(text="I noticed your website runs on Dealer.com.", evidence_ids=["E1"]),
+        ],
+    )
+    assert check_grounding(draft, evidence, {}) == []
+    other = draft.model_copy(
+        update={
+            "sentences": [*draft.sentences, Sentence(text="See evil.com now.", is_courtesy=True)]
+        }
+    )
+    assert any("link" in p for p in check_grounding(other, evidence, {}))

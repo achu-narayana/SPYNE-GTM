@@ -1,6 +1,7 @@
 """The platform API: read endpoints, approvals through the safety gate, controls and audits."""
 
 import asyncio
+import json
 from pathlib import Path
 
 import pytest
@@ -263,3 +264,63 @@ def test_public_dealer_file_is_valid_and_has_company_mailboxes_only() -> None:
     for company, _signals in rows:
         assert not company.domain.endswith(".test")
         assert all(guard.is_generic_email(e) for e in company.emails), company.domain
+
+
+def _prepared(root: Path, domain: str) -> None:
+    folder = root / "data_public"
+    folder.mkdir(exist_ok=True)
+    row = {
+        "domain": domain,
+        "subject": "An idea for your photos",
+        "body": "Hello,\n\nSpyne creates 360-degree spin views of cars with AI.",
+        "sentences": [
+            {"text": "Hello,", "sources": []},
+            {
+                "text": "Spyne creates 360-degree spin views of cars with AI.",
+                "sources": [{"id": "C2", "fact": "Spyne creates 360-degree spin views."}],
+            },
+            {"text": "Best, Archana", "sources": []},
+        ],
+        "writer": "template",
+        "status": "awaiting_approval",
+        "fact_check": [],
+        "critic": None,
+        "strategy": "Gap: no 360 or video",
+        "framework": "PAS",
+        "why": "No 360 view.",
+        "written_at": 1,
+    }
+    (folder / "emails.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
+
+
+def test_prepared_emails_and_test_copies(
+    client: TestClient, config_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from email.message import EmailMessage
+
+    from spyne_gtm.outreach.transport import SmtpTestDelivery
+
+    domain = "sunrise-motors.test"
+    _prepared(config_dir.parent, domain)
+    emails = client.get("/api/emails").json()
+    assert [m["domain"] for m in emails] == [domain]
+    assert client.get(f"/api/leads/{domain}").json()["prepared_email"]["subject"]
+    # Without test delivery set up, nothing can be sent.
+    assert client.post(f"/api/leads/{domain}/test-send").status_code == 409
+
+    sent: list[EmailMessage] = []
+    monkeypatch.setattr(SmtpTestDelivery, "_smtp_send", lambda self, m: sent.append(m))
+    monkeypatch.setenv("GTM_DELIVERY_MODE", "smtp_test")
+    monkeypatch.setenv("GTM_SMTP_USER", "me@example.com")
+    monkeypatch.setenv("GTM_SMTP_PASSWORD", "app password")
+    monkeypatch.setenv("GTM_TEST_INBOX", "one@example.com,two@example.com")
+    result = client.post(f"/api/leads/{domain}/test-send").json()
+    assert result["delivered"], result
+    assert result["inboxes"] == 2
+    (message,) = sent
+    assert message["To"] == "one@example.com, two@example.com"  # only the test inboxes
+    assert message["X-GTM-Intended-Recipient"] == "sales@sunrise-motors.test"
+    assert "not sent by Spyne" in message.get_content()  # the preview says so
+    again = client.post(f"/api/leads/{domain}/test-send")
+    assert again.status_code == 429  # not twice in a row
+    assert client.post("/api/leads/nobody.test/test-send").status_code in {404, 409}

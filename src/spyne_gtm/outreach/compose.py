@@ -17,7 +17,7 @@ def footer(sender: Sender) -> str:
         f"{sender.postal_address}\n"
         "This is a commercial message (advertisement). "
         'To stop receiving these emails, reply "unsubscribe" or write to '
-        f"{sender.unsubscribe_address}."
+        f"{sender.unsubscribe_address}." + (f"\n{sender.disclaimer}" if sender.disclaimer else "")
     )
 
 
@@ -59,6 +59,8 @@ def verify_message(message: EmailMessage, sender: Sender) -> list[str]:
     ):
         if needed not in body:
             problems.append(f"footer missing {name}")
-    if "spyne" in message.as_string().casefold():
+    if "spyne" in message.as_string().casefold() and not sender.brand_preview:
         problems.append("message mentions Spyne")
+    if sender.brand_preview and sender.disclaimer not in body:
+        problems.append("footer missing the demo disclaimer")
     return problems

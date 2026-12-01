@@ -75,7 +75,7 @@ export default function Automation() {
       <PageHead title="Email automation" />
       <p className="muted" style={{ maxWidth: 760, marginTop: 0 }}>
         The autopilot writes a personalised first email for each top dealer every day, then follow-ups on days {s.followup_days.join(" and ")}.
-        Every email waits for your approval. Sender: {s.sender.name}, {s.sender.company} (a fictional demo sender).
+        Every email waits for your approval. Sender: {s.sender.name}, {s.sender.company} (a labelled demo preview: not sent by Spyne, test copies only to your inboxes).
       </p>
 
       <div className="grid-3">

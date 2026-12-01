@@ -15,7 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from email import message_from_bytes, policy
 from email.message import EmailMessage
-from email.utils import formataddr, parseaddr
+from email.utils import formataddr, getaddresses, parseaddr
 from typing import Protocol
 
 from sqlalchemy import Boolean, Float, Integer, String, Text
@@ -95,7 +95,7 @@ class SmtpTestDelivery:
         for header in ("To", "From", "Reply-To", "Subject"):
             del copy[header]
         copy["From"] = formataddr((display, self.user))  # SMTP providers require their own sender
-        copy["To"] = self.test_inboxes[0]
+        copy["To"] = ", ".join(self.test_inboxes)
         copy["Reply-To"] = self.user
         copy["Subject"] = f"{TEST_TAG}{intended}] {message['Subject']}"
         copy["X-GTM-Intended-Recipient"] = intended
@@ -103,14 +103,16 @@ class SmtpTestDelivery:
 
     async def deliver(self, message: EmailMessage, intended: str) -> DeliveryResult:
         copy = self.test_copy(message, intended)
-        to = parseaddr(str(copy["To"]))[1].lower()
-        if to not in self.test_inboxes:  # defence in depth; test_copy always uses the list
+        addresses = [a.lower() for _, a in getaddresses([str(copy["To"])])]
+        to = ", ".join(addresses)
+        if not addresses or any(a not in self.test_inboxes for a in addresses):
+            # defence in depth; test_copy always uses the list
             return DeliveryResult(self.name, False, "recipient is not an allowed test inbox")
         try:
             await asyncio.to_thread(self._send, copy)
         except (smtplib.SMTPException, OSError) as exc:
             return DeliveryResult(self.name, False, f"SMTP failed: {type(exc).__name__}", to)
-        return DeliveryResult(self.name, True, "delivered to the test inbox", to)
+        return DeliveryResult(self.name, True, "delivered to the test inboxes", to)
 
     def _smtp_send(self, message: EmailMessage) -> None:
         context = ssl.create_default_context()

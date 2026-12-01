@@ -94,3 +94,9 @@ textarea.editor { min-height: 220px; font-family: ui-monospace, Consolas, monosp
 .photo-grid img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: #eef0f2; }
 .strategy { background: #f5f7f8; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
 .sequence { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.mail { border: 1px solid #e3e6ea; border-radius: 14px; padding: 14px 16px; background: #fff; }
+.mail-head { display: flex; flex-direction: column; gap: 3px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid #eceef1; font-size: 14px; }
+.mail-head .muted { display: inline-block; width: 64px; }
+.mail p { margin: 0 0 10px; line-height: 1.5; }
+.mail p.fact { background: linear-gradient(transparent 62%, #e7efff 62%); }
+.mail sup { color: var(--blue); font-size: 10px; }

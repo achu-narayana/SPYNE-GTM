@@ -57,6 +57,9 @@ class OutboundState(TypedDict, total=False):
     draft_id: int
     sent_path: str
     detail: str
+    #: A preview for a person to read (scripts/prepare_emails.py): poor-fit (tier D) dealers
+    #: get one too. It still needs approval and passes the same checks.
+    preview: bool
 
 
 def thread_id(domain: str, step: int = 1, kind: str = "outbound") -> str:
@@ -71,7 +74,8 @@ def build_outbound_graph(rt: AgentRuntime) -> CompiledStateGraph[Any, Any, Any, 
         lead = await gtm.leads.get(state["domain"])
         if lead is None or lead.tier is None:
             return {"status": "skipped", "detail": "lead not scored"}
-        if lead.stage == GtmStage.DISQUALIFIED or lead.tier == "D":
+        poor_fit = lead.tier == "D" and not state.get("preview")
+        if lead.stage == GtmStage.DISQUALIFIED or poor_fit:
             return {"status": "skipped", "detail": f"tier {lead.tier}, stage {lead.stage}"}
         return {"tier": lead.tier, "revisions": 0, "problems": []}
 

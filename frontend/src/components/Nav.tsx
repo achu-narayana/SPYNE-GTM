@@ -34,6 +34,7 @@ export function SiteNav() {
 const APP_TABS = [
   ["/app", "Overview"],
   ["/app/leads", "Leads"],
+  ["/app/emails", "Emails"],
   ["/app/approvals", "Approvals"],
   ["/app/automation", "Automation"],
   ["/app/replies", "Replies"],

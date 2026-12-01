@@ -7,8 +7,16 @@ export interface LeadRow {
   domain: string; name: string; stage: string; tier: Tier; score: number | null;
   city: string | null; region: string | null; vendors: string[]; group: string | null;
   real: boolean; photos: number | null; inventory: number | null;
-  has_email: boolean; has_phone: boolean; has_linkedin: boolean;
+  has_email: boolean; has_phone: boolean; has_linkedin: boolean; email_ready: boolean;
 }
+
+export interface PreparedEmail {
+  domain: string; subject: string; body: string;
+  sentences: { text: string; sources: { id: string; fact: string; url?: string }[] }[];
+  writer: string; status: string; fact_check: string[]; critic: string | null;
+  strategy: string; framework: string; why: string; written_at: number;
+}
+export interface EmailRow extends PreparedEmail { name: string; tier: Tier; score: number | null; real: boolean; to: string | null }
 
 export interface Evidence { id: string; kind: string; fact: string; value: string; source_url: string; flags: string[] }
 export interface Reason { rule: string; points: number; evidence_ids: string[] }
@@ -18,6 +26,7 @@ export interface LeadDetail {
   phone: string | null; emails: string[]; website: string; socials: Record<string, string>;
   careers_url: string | null; inventory_urls: string[]; company_type: string | null; sources: string[];
   sending: { allowed: boolean; to: string | null; note: string };
+  prepared_email: PreparedEmail | null;
   locations: { address: string | null; city: string | null; region: string | null; postal_code: string | null; country: string | null }[];
   tech: { name: string; category: string }[];
   photo_audit: {
@@ -55,7 +64,7 @@ export interface Summary {
   kill_switch: string | null; model_mode: string; crm: string; tracing: boolean;
 }
 
-export interface Health { ok: boolean; crawler_contact_set: boolean; live_audits: boolean; models: string[]; crm: string; tracing: boolean }
+export interface Health { ok: boolean; crawler_contact_set: boolean; live_audits: boolean; models: string[]; crm: string; tracing: boolean; delivery: string; test_inboxes: number }
 export interface AutomationSettings { enabled: boolean; tiers: ("A" | "B" | "C")[]; daily_limit: number; followups: boolean }
 export interface AutomationState {
   settings: AutomationSettings;
@@ -126,6 +135,8 @@ export const api = {
     post<{ status: string; detail: string; draft_id: number | null }>(`/api/drafts/${id}/decision`, body),
   campaign: (body: { tiers: string[]; limit: number; model: "auto" | "fake" | "none"; domains?: string[] }) =>
     post<CampaignRun[]>("/api/campaign", body),
+  emails: () => request<EmailRow[]>("/api/emails"),
+  testSend: (domain: string) => post<{ delivered: boolean; detail: string; inboxes: number; dealer_mailbox: string | null }>(`/api/leads/${encodeURIComponent(domain)}/test-send`, {}),
   automation: () => request<AutomationState>("/api/automation"),
   saveAutomation: (settings: AutomationSettings) => post<{ settings: AutomationSettings }>("/api/automation", settings),
   runAutomation: () => post<{ job: string }>("/api/automation/run", {}),

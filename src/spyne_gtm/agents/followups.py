@@ -18,7 +18,7 @@ from spyne_gtm.outreach.models import DraftContent, Sentence
 from spyne_gtm.outreach.store import OutboxRow
 from spyne_gtm.sales.evidence import Evidence
 
-#: The approved "checklist" offer in config/gtm.yaml, used by the nurture touch.
+#: The approved "free tools" offer in config/gtm.yaml, used by the nurture touch.
 CHECKLIST = "C7"
 
 KIND = "followup"
@@ -56,7 +56,7 @@ def followup_draft(
     booking_url: str | None = None,
     claims: dict[str, str] | None = None,
 ) -> DraftContent:
-    """Step 2 nurtures (a new insight and a useful checklist); step 3 closes politely and
+    """Step 2 nurtures (a new insight and free tools); step 3 closes politely and
     leaves a self-serve booking link, so the dealer can come back when it suits them."""
     first = sender_name.split()[0]
     subject = first_subject if first_subject.lower().startswith("re:") else f"Re: {first_subject}"
@@ -67,7 +67,7 @@ def followup_draft(
             sentences.append(Sentence(text=_insight_sentence(insight), evidence_ids=[insight.id]))
         if claims and CHECKLIST in claims:
             sentences.append(Sentence(text=claims[CHECKLIST], claim_id=CHECKLIST))
-            sentences.append(Sentence(text="Want me to send it over?", is_courtesy=True))
+            sentences.append(Sentence(text="Would those be useful to you?", is_courtesy=True))
         else:
             sentences.append(Sentence(text="Would a short call be useful?", is_courtesy=True))
         sentences.append(Sentence(text=f"Best, {first}", is_courtesy=True))

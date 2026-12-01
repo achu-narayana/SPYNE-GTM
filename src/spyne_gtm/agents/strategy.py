@@ -2,12 +2,12 @@
 
 Outbound (the first email) uses a trigger-based playbook: open on something specific that is
 true about this dealer, say in plain words why it matters (problem, agitate, solve, without
-statistics we cannot source), offer the fix with an approved claim, and close with a
-value-first offer instead of asking for a meeting.
+statistics we cannot source), offer the fix with an approved claim, add social proof, and
+close with a low-friction offer (a short demo on one of their own vehicles).
 
-Inbound tactics are used inside the sequence: a free sample of their own listing (a lead
-magnet), a useful checklist on day 3 (content that nurtures), and a self-serve booking link on
-the last touch (the prospect chooses when). Replies marked interested get the booking link.
+Inbound tactics are used inside the sequence: free dealer tools on day 3 (useful content that
+nurtures), and a self-serve booking link on the last touch (the prospect chooses when).
+Replies marked interested get the booking link.
 
 The choice is deterministic so a person can see and audit why an email says what it says.
 """
@@ -18,8 +18,9 @@ from typing import Any
 from spyne_gtm.sales.evidence import Evidence
 
 #: Approved offers in config/gtm.yaml.
-FREE_SAMPLE = "C6"
-CHECKLIST = "C7"
+OWN_VEHICLE_DEMO = "C6"
+FREE_TOOLS = "C7"
+SOCIAL_PROOF = "C8"
 LOW_PHOTO_COUNT = 20
 SOFT_WIDTH = 1000
 
@@ -35,8 +36,11 @@ class Playbook:
     opener_ids: list[str] = field(default_factory=list)
     #: Claims that fit this playbook, best first.
     value_claims: list[str] = field(default_factory=list)
-    cta_claim: str | None = FREE_SAMPLE
-    cta: str = "Offer the free sample (cite its claim), then ask one short yes-or-no question."
+    cta_claim: str | None = OWN_VEHICLE_DEMO
+    cta: str = (
+        "Offer the short demo on one of their own vehicles (cite its claim), then ask one "
+        "short question such as \"Would that be useful?\""
+    )
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -62,11 +66,11 @@ def choose_playbook(evidence: list[Evidence]) -> Playbook:
             key="trigger_hiring",
             name="Trigger: hiring post",
             motion="outbound",
-            framework="Trigger, relevance, value, value-first offer",
+            framework="Trigger, relevance, value, social proof, low-friction offer",
             why=f"They are hiring ({hiring.value[:80]}), a sign that photo and listing work is "
             "growing; the email offers a way to scale it.",
             opener_ids=[hiring.id],
-            value_claims=["C1", "C4"],
+            value_claims=["C1", "C4", SOCIAL_PROOF],
         )
     expansion = _first(usable, "expansion")
     if expansion is not None:
@@ -74,10 +78,10 @@ def choose_playbook(evidence: list[Evidence]) -> Playbook:
             key="trigger_growth",
             name="Trigger: growth",
             motion="outbound",
-            framework="Trigger, relevance, value, value-first offer",
+            framework="Trigger, relevance, value, social proof, low-friction offer",
             why="They announced growth; more stock means more vehicles to photograph.",
             opener_ids=[expansion.id],
-            value_claims=["C1", "C4"],
+            value_claims=["C1", "C4", SOCIAL_PROOF],
         )
     vendor = _first(usable, "photo_vendor")
     if vendor is not None:
@@ -90,7 +94,7 @@ def choose_playbook(evidence: list[Evidence]) -> Playbook:
             opener_ids=[vendor.id],
             value_claims=["C5", "C2", "C3"],
             cta_claim=None,
-            cta="Ask whether a side-by-side comparison would be useful (a yes-or-no question).",
+            cta="Ask whether a side-by-side comparison would be useful.",
         )
     spin, video = _first(usable, "has_360"), _first(usable, "has_video")
     missing = [e for e in (spin, video) if e is not None and e.value == "no"]
@@ -100,10 +104,10 @@ def choose_playbook(evidence: list[Evidence]) -> Playbook:
             key="gap_360_video",
             name="Gap: no 360 or video",
             motion="outbound",
-            framework="Problem, agitate, solve (PAS), value-first offer",
+            framework="Problem, agitate, solve (PAS), social proof, low-friction offer",
             why=f"Their vehicle pages have no {what}; shoppers cannot inspect the car online.",
             opener_ids=[e.id for e in missing],
-            value_claims=["C2", "C3"],
+            value_claims=["C2", "C3", SOCIAL_PROOF],
         )
     photos, width = _first(usable, "photos_per_vehicle"), _first(usable, "image_width")
     count = _number(photos.value) if photos else None
@@ -114,20 +118,20 @@ def choose_playbook(evidence: list[Evidence]) -> Playbook:
             key="gap_photos",
             name="Gap: few or small photos",
             motion="outbound",
-            framework="Problem, agitate, solve (PAS), value-first offer",
+            framework="Problem, agitate, solve (PAS), social proof, low-friction offer",
             why="Few or small photos per car make listings look thin next to competitors.",
             opener_ids=ids,
-            value_claims=["C1", "C4"],
+            value_claims=["C1", "C4", SOCIAL_PROOF],
         )
     anchor = photos or _first(usable, "inventory_count") or _first(usable, "platform")
     return Playbook(
         key="observation",
         name="Observation and question",
         motion="outbound",
-        framework="Specific observation, one idea, value-first offer",
+        framework="Specific observation, one idea, social proof, low-friction offer",
         why="No strong trigger; the email leads with one specific, verifiable observation.",
         opener_ids=[anchor.id] if anchor else [],
-        value_claims=["C1"],
+        value_claims=["C1", SOCIAL_PROOF],
     )
 
 
@@ -138,7 +142,7 @@ def sequence_step(step: int) -> dict[str, str]:
     if step == 2:
         return {
             "motion": "inbound",
-            "name": "Nurture: new insight and a checklist",
+            "name": "Nurture: new insight and free dealer tools",
             "goal": "Give something useful before asking again",
         }
     return {

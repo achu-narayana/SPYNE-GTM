@@ -16,7 +16,7 @@ from spyne_gtm.outreach.models import DraftContent, Sentence
 from spyne_gtm.sales.evidence import Evidence
 from spyne_gtm.sales.sanitize import clean_text, injection_flags
 
-PROMPT_VERSION = "writer-4"
+PROMPT_VERSION = "writer-6"
 #: "(E2, C3)" style tags a model sometimes copies into the text.
 _ID_TAGS = re.compile(r"\s*[(\[](?:[EC]\d{1,3}(?:\s*[,;/&]\s*|\s+and\s+)?)+[)\]]")
 TEMPLATE_WRITER = "template"
@@ -34,16 +34,18 @@ sign-off set is_courtesy=true and state no facts or numbers.
 claim_id.
 - No links, email addresses or phone numbers.
 
-Strategy (outbound, trigger-based, with an inbound-style value-first offer):
+Strategy (outbound, trigger-based, with a low-friction offer):
 1. Greeting. If AUDIENCE is set, address that team (never a person's name).
 2. Opener: one sentence on the trigger in STRATEGY.opener_ids, citing those ids. Make it \
 specific to this dealer (their numbers, their job post, their vendor), not generic flattery.
 3. Why it matters: one plain sentence on the problem this causes for car shoppers or the \
 sales team, with no numbers and no invented impact. Set is_courtesy=true on it.
-4. Value: one or two sentences using claims from STRATEGY.value_claims (cite each).
+4. Value: one or two sentences using claims from STRATEGY.value_claims (cite each); \
+use the social-proof claim if it is listed.
 5. Call to action: do what STRATEGY.cta says. If STRATEGY.cta_claim is set, offer it in its \
-own sentence with claim_id set to that claim, then ask one short yes-or-no question \
-(is_courtesy=true). Never ask for a long call in a first email.
+own sentence with claim_id set to that claim, then ask one short question that can be \
+answered with yes or no, such as "Would that be useful?" (is_courtesy=true). Never ask \
+for a long call in a first email.
 6. Sign-off with sender_first_name.
 
 Style: 5 to 8 sentences, under 120 words. A helpful peer, not an advertisement: no hype \
@@ -158,7 +160,7 @@ def template_draft(item: WriterInput) -> DraftContent:
         sentences.append(Sentence(text=_opener(e), evidence_ids=[e.id]))
     if (why := _WHY.get(plan.key)) is not None:
         sentences.append(Sentence(text=why, is_courtesy=True))
-    for claim in plan.value_claims[:2]:
+    for claim in plan.value_claims[:3]:
         if claim in item.claims:
             sentences.append(Sentence(text=item.claims[claim], claim_id=claim))
     if plan.cta_claim and plan.cta_claim in item.claims:

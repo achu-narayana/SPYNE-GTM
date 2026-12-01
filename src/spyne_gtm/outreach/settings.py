@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 from spyne_gtm.core.config import AppConfig, NonNegativeInt, PositiveInt, Strict, read_yaml
 
@@ -18,13 +18,22 @@ class Sender(Strict):
     address: str
     postal_address: str
     unsubscribe_address: str
+    #: A Spyne-branded preview for a demo: every message says it was not sent by Spyne, and
+    #: delivery stays limited to files and the allow-listed test inboxes.
+    brand_preview: bool = False
+    disclaimer: str = ""
 
-    @field_validator("company", "name", "address", "unsubscribe_address")
-    @classmethod
-    def _not_spyne(cls, value: str) -> str:
-        if "spyne" in value.casefold():
+    @model_validator(mode="after")
+    def _spyne_only_as_preview(self) -> "Sender":
+        named = any(
+            "spyne" in v.casefold()
+            for v in (self.company, self.name, self.address, self.unsubscribe_address)
+        )
+        if named and not self.brand_preview:
             raise ValueError("the demo must not send under Spyne's name")
-        return value
+        if self.brand_preview and "not sent by" not in self.disclaimer.casefold():
+            raise ValueError("a branded preview needs a disclaimer saying it was not sent by them")
+        return self
 
 
 class Limits(Strict):

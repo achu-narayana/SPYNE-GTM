@@ -51,6 +51,8 @@ from spyne_gtm.sales.personas import pick_persona
 log = get_logger(__name__)
 T = TypeVar("T")
 ModelMode = Literal["auto", "fake", "none"]
+#: Test copies go only to the allow-listed inboxes; this keeps them from flooding them.
+TEST_SENDS_PER_DAY = 30
 FRONTEND_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
 
@@ -73,7 +75,20 @@ class State:
         self.jobs: dict[str, Job] = {}
         self.audit_lock = asyncio.Lock()
         self.automation_lock = asyncio.Lock()
+        self.test_sends: list[tuple[float, str]] = []
+        self._emails: tuple[float, dict[str, dict[str, Any]]] = (-1.0, {})
         self.tasks: set[asyncio.Task[None]] = set()
+
+    def prepared_emails(self) -> dict[str, dict[str, Any]]:
+        """Personalised emails written ahead of time (scripts/prepare_emails.py)."""
+        path = Path(self.config().root) / "data_public" / "emails.jsonl"
+        if not path.is_file():
+            return {}
+        stamp = path.stat().st_mtime
+        if stamp != self._emails[0]:
+            rows = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x]
+            self._emails = (stamp, {str(r["domain"]): r for r in rows})
+        return self._emails[1]
 
     def config(self) -> AppConfig:
         return load_config(self.config_dir)
@@ -143,6 +158,7 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
             "crm": "compai" if cfg.secrets.crm_api_key else "local",
             "tracing": bool(cfg.secrets.langfuse_public_key),
             "delivery": (cfg.secrets.delivery_mode or "file").lower(),
+            "test_inboxes": len([a for a in (cfg.secrets.test_inbox or "").split(",") if "@" in a]),
         }
 
     @app.get("/api/summary")
@@ -157,6 +173,7 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
     async def leads(stage: str | None = None, tier: str | None = None) -> list[dict[str, Any]]:
         async def work(rt: AgentRuntime) -> list[dict[str, Any]]:
             groups = await GroupStore(rt.gtm.database).all()
+            prepared = state.prepared_emails()
             out = []
             for row in await rt.gtm.leads.all_leads():
                 if (stage and row.stage != stage) or (tier and row.tier != tier):
@@ -188,6 +205,7 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
                         "has_email": bool(company.emails),
                         "has_phone": bool(company.phone),
                         "has_linkedin": "linkedin" in company.socials,
+                        "email_ready": row.domain in prepared,
                     }
                 )
             return out
@@ -247,6 +265,7 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
                 "inventory": company.inventory_count,
                 "scoring": score.model_dump() if score else None,
                 "evidence": [e.model_dump() for e in evidence],
+                "prepared_email": state.prepared_emails().get(domain),
                 "strategy": {
                     "first_email": choose_playbook(evidence).as_dict(),
                     "sequence": [
@@ -495,6 +514,97 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
 
         await with_rt(lambda rt: rt.outreach.set_setting(KILL_SETTING, "on" if body.on else "off"))
         return {"kill_switch": body.on}
+
+    # -- prepared emails and test copies ----------------------------------------------
+
+    @app.get("/api/emails")
+    async def emails() -> list[dict[str, Any]]:
+        async def work(rt: AgentRuntime) -> list[dict[str, Any]]:
+            out = []
+            for domain, mail in state.prepared_emails().items():
+                company = await rt.gtm.storage.get_company(domain)
+                lead = await rt.gtm.leads.get(domain)
+                if company is None or lead is None:
+                    continue
+                out.append(
+                    {
+                        **mail,
+                        "name": company.name,
+                        "tier": lead.tier,
+                        "score": lead.score,
+                        "real": not domain.endswith(".test"),
+                        "to": next(
+                            (e for e in company.emails if rt.gtm.guard.is_generic_email(e)), None
+                        ),
+                    }
+                )
+            return sorted(out, key=lambda m: -(m["score"] or 0))
+
+        return await with_rt(work)
+
+    @app.post("/api/leads/{domain}/test-send")
+    async def test_send(domain: str) -> dict[str, Any]:
+        from spyne_gtm.agents.runtime import make_delivery
+        from spyne_gtm.outreach.compose import compose, verify_message
+        from spyne_gtm.outreach.models import DraftContent, Sentence
+        from spyne_gtm.outreach.transport import FileOnly, record_delivery
+
+        now = time.time()
+        state.test_sends = [(t, d) for t, d in state.test_sends if now - t < 86400]
+        if len(state.test_sends) >= TEST_SENDS_PER_DAY:
+            raise HTTPException(429, f"test copies are limited to {TEST_SENDS_PER_DAY} a day")
+        if any(d == domain and now - t < 300 for t, d in state.test_sends):
+            raise HTTPException(429, "a test copy for this dealer was sent a moment ago")
+        mail = state.prepared_emails().get(domain)
+        if mail is None:
+            raise HTTPException(404, "no prepared email for this dealer")
+        try:
+            delivery = make_delivery(state.config())
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from None
+        if isinstance(delivery, FileOnly):
+            raise HTTPException(
+                409,
+                "test sending is not set up on this server (GTM_DELIVERY_MODE=smtp_test,"
+                " GTM_SMTP_USER, GTM_SMTP_PASSWORD, GTM_TEST_INBOX)",
+            )
+
+        async def work(rt: AgentRuntime) -> dict[str, Any]:
+            company = await rt.gtm.storage.get_company(domain)
+            if company is None:
+                raise LookupError(f"no lead {domain}")
+            content = DraftContent(
+                subject=mail["subject"],
+                sentences=[
+                    Sentence(
+                        text=s["text"],
+                        is_courtesy=not s["sources"],
+                        evidence_ids=[x["id"] for x in s["sources"] if x["id"].startswith("E")],
+                        claim_id=next(
+                            (x["id"] for x in s["sources"] if x["id"].startswith("C")), None
+                        ),
+                    )
+                    for s in mail["sentences"]
+                ],
+            )
+            mailbox = next((e for e in company.emails if rt.gtm.guard.is_generic_email(e)), None)
+            intended = mailbox or "no-public-mailbox@invalid"
+            message = compose(content, rt.settings.sender, intended)
+            if problems := verify_message(message, rt.settings.sender):
+                raise ValueError("; ".join(problems))
+            result = await delivery.deliver(message, intended)
+            await record_delivery(rt.gtm.database, str(message["Message-ID"]), intended, result)
+            return {
+                "delivered": result.delivered,
+                "detail": result.detail,
+                "inboxes": len(getattr(delivery, "test_inboxes", [])),
+                "dealer_mailbox": mailbox,
+            }
+
+        out = await with_rt(work)
+        if out["delivered"]:
+            state.test_sends.append((now, domain))
+        return out
 
     # -- email autopilot -------------------------------------------------------------
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { api, type LeadDetail } from "../../api";
+import { api, type LeadDetail, type PreparedEmail } from "../../api";
 import { useData } from "../../hooks";
 import { Empty, PageHead } from "./Shell";
 
@@ -54,7 +54,7 @@ export default function Leads() {
       <div className="grid-2">
         <div className="box" style={{ padding: 8 }}>
           <table>
-            <thead><tr><th>Score</th><th>Dealer</th><th>Photos per car</th><th>Contact</th><th>Cars in stock</th></tr></thead>
+            <thead><tr><th>Score</th><th>Dealer</th><th>Photos per car</th><th>Contact</th><th>Email ready</th><th>Cars in stock</th></tr></thead>
             <tbody>
               {rows.map((l) => (
                 <tr key={l.domain} className={`clickable ${selected === l.domain ? "selected" : ""}`} onClick={() => setParams({ domain: l.domain })}>
@@ -69,6 +69,7 @@ export default function Leads() {
                     <span className={l.has_phone ? "on" : ""} title={l.has_phone ? "Phone found" : "No phone found"}>Phone</span>
                     <span className={l.has_linkedin ? "on" : ""} title={l.has_linkedin ? "LinkedIn page found" : "No LinkedIn link on the website"}>in</span>
                   </td>
+                  <td>{l.email_ready ? <span className="pill green">ready</span> : <span className="muted">-</span>}</td>
                   <td className="mono">{l.inventory ?? "-"}</td>
                 </tr>
               ))}
@@ -79,6 +80,52 @@ export default function Leads() {
         <div className="sticky">{detail ? <LeadPanel lead={detail} onDrafted={() => setVersion((v) => v + 1)} /> : <Empty>Choose a dealer to see the company, its photos, how to contact it and why it scored as it did.</Empty>}</div>
       </div>
     </>
+  );
+}
+
+export function PreparedEmailBox({ mail, domain, to }: { mail: PreparedEmail; domain: string; to: string | null }) {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => setNote(null), [domain]);
+
+  async function send() {
+    setBusy(true);
+    setNote(null);
+    try {
+      const r = await api.testSend(domain);
+      setNote({ ok: r.delivered, text: r.delivered ? `Test copy sent to your ${r.inboxes} inboxes. Nothing was sent to the dealer.` : r.detail });
+    } catch (e) {
+      setNote({ ok: false, text: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="lead-section">
+      <h3>Personalised email from Spyne</h3>
+      <div className="mail">
+        <div className="mail-head">
+          <div><span className="muted">From</span> Archana, Spyne <span className="pill">demo</span></div>
+          <div><span className="muted">To</span> {to ?? "no public company email (would go through the website contact form)"}</div>
+          <div><span className="muted">Subject</span> <b>{mail.subject}</b></div>
+        </div>
+        {mail.sentences.map((s, i) => (
+          <p key={i} className={s.sources.length ? "fact" : ""} title={s.sources.map((x) => `${x.id}: ${x.fact}`).join(" | ")}>
+            {s.text}{s.sources.length ? <sup className="mono"> {s.sources.map((x) => x.id).join(",")}</sup> : null}
+          </p>
+        ))}
+        <p className="muted small" style={{ marginBottom: 0 }}>DEMO: written by an interview prototype, not sent by Spyne.</p>
+      </div>
+      <p className="small" style={{ margin: "8px 0" }}>
+        <span className="pill blue">{mail.strategy}</span> <span className="muted">{mail.framework}</span><br />
+        <span className="muted">Writer: {mail.writer} · Fact check: {mail.fact_check.length ? mail.fact_check.join("; ") : "passed"} · Critic: {mail.critic ?? "not reviewed"}</span>
+      </p>
+      <div className="decision">
+        <button className="btn blue" disabled={busy} onClick={send}>{busy ? "Sending…" : "Send test copy to my inboxes"}</button>
+      </div>
+      {note ? <p className={`notice ${note.ok ? "ok" : "bad"}`} role="status">{note.text}</p> : null}
+    </section>
   );
 }
 
@@ -202,7 +249,9 @@ function LeadPanel({ lead, onDrafted }: { lead: LeadDetail; onDrafted: () => voi
         {!audit ? <p className="muted" style={{ margin: 0 }}>The vehicle pages have not been audited yet.</p> : null}
       </Section>
 
-      <Section title="Personalised email">
+      {lead.prepared_email ? <PreparedEmailBox mail={lead.prepared_email} domain={lead.domain} to={lead.sending.to} /> : null}
+
+      <Section title={lead.prepared_email ? "Write a new email now" : "Personalised email"}>
         <p style={{ margin: "0 0 8px" }}>Written from this dealer's own evidence above, checked by the fact check and a critic, then sent to you for approval.</p>
         <div className="strategy">
           <div><span className="pill blue">Outbound</span> <b>{lead.strategy.first_email.name}</b> <span className="muted">· {lead.strategy.first_email.framework}</span></div>

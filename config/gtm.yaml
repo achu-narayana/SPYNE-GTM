@@ -1,13 +1,18 @@
-# Outreach settings for the demo. Every value here is fictional on purpose.
+# Outreach settings for the demo.
 # Demo mode is not a setting: in this build, recipients must be reserved test domains
-# (see src/spyne_gtm/sales/demo.py), and the only transport writes .eml files.
+# (see src/spyne_gtm/sales/demo.py); emails are written to .eml files or, for tests, sent
+# only to the allow-listed inboxes in GTM_TEST_INBOX. Nothing is sent to dealers.
 
+# A Spyne-branded preview made for an interview demo. Spyne did not write or send these
+# emails; every message says so. Set brand_preview: false to use a fictional sender.
 sender:
-  name: "Alex Rivera"
-  company: "Northwind Imaging (demo)"     # fictional; never Spyne's name
-  address: "sales@northwind-imaging.example"
-  postal_address: "100 Example Street, Suite 1, Springfield, ZZ 00000 (placeholder)"
-  unsubscribe_address: "unsubscribe@northwind-imaging.example"
+  name: "Archana Surawi"
+  company: "Spyne"
+  address: "demo@spyne-gtm.example"
+  postal_address: "Spyne (demo; placeholder postal address)"
+  unsubscribe_address: "unsubscribe@spyne-gtm.example"
+  brand_preview: true
+  disclaimer: "DEMO: written by an interview prototype, not sent by Spyne. Delivered only to the author's test inboxes."
 
 outbox_dir: data/outbox
 kill_file: data/KILL
@@ -31,15 +36,19 @@ budget:
   leads_per_run: 30
 
 # Approved product claims the writer may use. Each needs a claim id the draft cites.
+# Taken from Spyne's own website (spyne.ai, read 2026-12-01). Check before any real use.
 claims:
-  C1: "Our AI turns phone photos of vehicles into consistent studio-style images."
-  C2: "We can add interactive 360-degree spins without special hardware."
-  C3: "We can create short walkaround videos from existing vehicle photos."
-  C4: "Typical turnaround is the same day the photos are uploaded."
-  C5: "It can work alongside the imagery tools a dealer already uses."
-  # Value-first offers (an inbound tactic used inside outbound emails).
-  C6: "We can send a free before-and-after sample made from one of your current listings."
-  C7: "We can share a short checklist for vehicle listing photos that shoppers respond to."
+  C1: "Spyne's Virtual Studio turns amateur car photos into studio-grade images with AI in seconds."
+  C2: "Spyne creates 360-degree spin views of cars with AI."
+  C3: "Spyne also makes AI video tours of vehicles."
+  C4: "Edited photos are ready in seconds, so cars can go live sooner."
+  C5: "Spyne has a Developer Hub for connecting it to the systems a dealer already uses."
+  # Offers (inbound tactics used inside outbound emails). The demo itself is real on
+  # spyne.ai ("Book a Demo"); the free tools are listed under "Free Tools".
+  C6: "I would be glad to show this on one of your own vehicles in a short demo."
+  C7: "Spyne offers free tools for dealers, such as Recall AI and Reputation AI."
+  # Social proof.
+  C8: "More than 3,600 dealerships use Spyne."
 
 # A/B test of first-email subject lines. Each company always gets the same variant.
 # A winner is kept only with enough sends per variant and a clear lead in positive replies.

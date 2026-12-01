@@ -36,8 +36,14 @@ def check_grounding(
     all_text = f"{draft.subject}\n{draft.body}"
     for url in allowed_urls:
         all_text = all_text.replace(url, "")
+    # Product names such as "Dealer.com" are not links when they come from the evidence.
+    for named in evidence:
+        if named.kind in {"platform", "photo_vendor"} and named.value:
+            all_text = all_text.replace(named.value, named.value.replace(".", " "))
 
-    if "spyne" in all_text.casefold():
+    # Spyne's name is allowed only when the approved claims are Spyne's own statements.
+    brand_approved = any("spyne" in c.casefold() for c in claims.values())
+    if "spyne" in all_text.casefold() and not brand_approved:
         problems.append("mentions Spyne; the demo must not use Spyne's name")
     if _URL.search(all_text):
         problems.append("contains a link or web address")

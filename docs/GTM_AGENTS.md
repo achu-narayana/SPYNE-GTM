@@ -1,8 +1,18 @@
 # GTM agent layer (demo)
 
-State on 2026-11-30. This is a **demo built for an interview**. It runs on 25 invented dealers
-with `.test` domains and writes emails as `.eml` files. **It has no way to send real email**,
-and nothing is sent under Spyne's name: the sender is the fictional "Northwind Imaging (demo)".
+State on 2026-12-01. This is a **demo built for an interview**. It runs on 121 real dealers
+(public business data) and 25 invented `.test` dealers. **It never emails a dealer**: emails
+are written as `.eml` files or, for testing, sent only to the allow-listed inboxes in
+`GTM_TEST_INBOX`.
+
+The emails are a **labelled Spyne-branded preview** (`sender.brand_preview` in
+`config/gtm.yaml`). Spyne did not write or send them; every message carries the footer
+"DEMO: written by an interview prototype, not sent by Spyne". Product statements come only
+from Spyne's own website (claims C1 to C8), and the fact check refuses numbers or claims
+without a source. Set `brand_preview: false` and a fictional sender to remove the branding.
+
+Personalised emails for every dealer are prepared with `python scripts/prepare_emails.py`
+(saved to `data_public/emails.jsonl` and shown on the Emails page and each lead).
 
 ## What it does
 
