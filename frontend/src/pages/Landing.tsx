@@ -38,7 +38,6 @@ export default function Landing() {
       <Qualification lead={topDetail} others={ranked.slice(1, 4)} disqualified={(leads.data ?? []).filter((l) => l.stage === "disqualified").slice(0, 2)} />
       <Writing draft={draft} />
       <Safety summary={summary.data} />
-      <Replies summary={summary.data} />
       <Workflow />
       <Faq />
       <Footer />
@@ -277,39 +276,6 @@ function Safety({ summary }: { summary: Summary | null }) {
               {summary ? `${summary.emails_written} emails written to the outbox · auto-send level ${summary.autonomy.level}` : ""}
             </p>
           </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Replies({ summary }: { summary: Summary | null }) {
-  const labels = Object.entries(summary?.replies_by_label ?? {});
-  return (
-    <section className="container">
-      <div className="panel grey feature">
-        <div className="feature-copy">
-          <Reveal><h2>Replies, CRM and follow-ups</h2></Reveal>
-          <Reveal delay={100}>
-            <p className="lead-text">
-              Unsubscribes, bounces and out-of-office replies are handled by rules first. A model sorts the rest. Replies
-              that try to instruct the AI go to a person. The CRM gets the stage, the deal and a task, and follow-ups stop on any reply.
-            </p>
-          </Reveal>
-        </div>
-        <div className="feature-ui">
-          {labels.map(([label, count], i) => (
-            <Reveal key={label} delay={i * 70}>
-              <div className="row-card compact">
-                <span className="avatar">{count}</span>
-                <div className="row-main"><b>{label.replace(/_/g, " ")}</b></div>
-                <span className={`pill ${label === "interested" ? "green" : label === "unsubscribe" || label === "bounce" ? "red" : ""}`}>
-                  {label === "unsubscribe" ? "suppressed" : label === "interested" ? "booking link sent" : "sorted"}
-                </span>
-              </div>
-            </Reveal>
-          ))}
-          {!labels.length ? <p className="muted">Replies appear here after the inbox is processed.</p> : null}
         </div>
       </div>
     </section>
