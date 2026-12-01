@@ -18,3 +18,6 @@ frontend/dist/
 .claude/
 .env.*
 !.env.example
+
+# launch video build (large files)
+brag-output*/
