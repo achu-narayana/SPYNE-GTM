@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://spyne-gtm.vercel.app"><img alt="Live demo" src="https://img.shields.io/badge/live%20demo-spyne--gtm.vercel.app-275FCE?style=for-the-badge&logo=vercel&logoColor=white"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-608%20passing-1F9D61?style=for-the-badge">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-604%20passing-1F9D61?style=for-the-badge">
   <img alt="Cost" src="https://img.shields.io/badge/running%20cost-%240-061A28?style=for-the-badge">
 </p>
 
@@ -79,7 +79,7 @@
 | **124** | of them written by free AI models (gpt-oss-120b, Qwen, Gemini); the other 19 by a grounded template |
 | **66** | dealers with links to the actual photos on their vehicle pages |
 | **6** | outreach playbooks chosen automatically from evidence |
-| **608** | automated tests passing |
+| **604** | automated tests passing |
 | **$0** | monthly running cost (free tiers only) |
 | **0** | emails sent to dealers |
 
@@ -210,7 +210,7 @@ flowchart LR
 
     U(("👤 Browser")) --> V["Vercel<br/>React 19 + Vite"]:::edge
     V -- "/api/* (same origin)" --> R["Render<br/>FastAPI + LangGraph"]:::edge
-    R --> DB[("SQLite<br/>leads · drafts · checkpoints")]:::svc
+    R --> DB[("SQLite<br/>leads · drafts · CRM · checkpoints")]:::svc
     R --> LR["LLM router<br/>quotas · cache · fallback"]:::svc
     LR --> G1["Groq<br/>gpt-oss-120b · Qwen"]:::ext
     LR --> G2["Gemini<br/>Flash Lite"]:::ext
@@ -218,7 +218,6 @@ flowchart LR
     R --> X1["Exa<br/>discovery"]:::ext
     R --> X2["Pinecone<br/>claims memory"]:::ext
     R --> X3["Langfuse<br/>traces"]:::ext
-    R --> X4["Comp AI CRM<br/>open source"]:::ext
     C["Crawler<br/>Crawl4AI · Playwright · Agent Reach"]:::svc --> DB
 ```
 
@@ -230,7 +229,7 @@ flowchart LR
 | **Memory and research** | Pinecone integrated inference with a local BM25 fallback, Exa search |
 | **Observability** | Langfuse traces with secret redaction, offline evals (ICP, grounding, replies, injection) |
 | **Platform** | FastAPI, password sign-in (HMAC session cookie), React 19, Vite 8, 3d-force-graph |
-| **CRM** | [Comp AI CRM](https://github.com/trycompai/crm) over REST, or a built-in local CRM |
+| **CRM** | A built-in local CRM (companies, ICP fields, deals, notes, tasks) in the project database |
 
 ## 🖥️ The platform
 
@@ -277,7 +276,7 @@ cd frontend; npm install; npm run build; cd ..
 .venv\Scripts\gtm eval run                             # offline evals (ICP, grounding, replies, injection)
 .venv\Scripts\python scripts\prepare_emails.py         # a personalised email for every dealer
 .venv\Scripts\python scripts\collect_photo_links.py    # photo links from audited vehicle pages
-.venv\Scripts\pytest                                   # 608 tests
+.venv\Scripts\pytest                                   # 604 tests
 ```
 
 </details>
@@ -303,7 +302,7 @@ src/spyne_gtm/
 ├── agents/         LangGraph graph, writer, critic, strategy, replies, follow-ups, autopilot
 ├── outreach/       fact check, safety gate, composing, delivery, autonomy, experiments
 ├── llm/            the free-model router with quotas, cache and fallbacks
-├── crm/            local CRM and the Comp AI CRM client
+├── crm/            the built-in local CRM and its demo-mode rules
 ├── monitor/        website watch and the knowledge graph
 └── api/            FastAPI app and password sign-in
 frontend/           React platform (separate from the backend)

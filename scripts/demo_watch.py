@@ -2,7 +2,6 @@
 
     python scripts/demo_watch.py              # local CRM, opens nothing
     python scripts/demo_watch.py --open       # also opens the graph in the browser
-    python scripts/demo_watch.py --live-crm   # alerts also go to the Comp AI CRM from .env
 
 Runs in a fresh folder with a local web server for the invented dealers. Nothing on the
 internet is visited.
@@ -49,7 +48,7 @@ def show(title: str, value: Any) -> None:
     print(json.dumps(value, indent=2, ensure_ascii=False, default=str))
 
 
-async def main(workdir: Path, live_crm: bool, open_browser: bool) -> int:
+async def main(workdir: Path, open_browser: bool) -> int:
     shutil.copytree(ROOT / "config", workdir / "config")
     if (ROOT / ".env").exists():
         shutil.copy(ROOT / ".env", workdir / ".env")
@@ -68,7 +67,7 @@ async def main(workdir: Path, live_crm: bool, open_browser: bool) -> int:
     state = workdir / "demo_news.json"
     print(f"Demo folder: {workdir}")
     with serve_news(state) as demo_web:
-        async with gtm_services(config, local_crm=not live_crm) as gtm:
+        async with gtm_services(config) as gtm:
             await gtm.leads.load(ROOT / "data_synthetic" / "leads.jsonl")
             await gtm.leads.score_all(gtm.rules)
             fetcher = PoliteFetcher(config, gtm.guard, demo_web=demo_web)
@@ -119,7 +118,6 @@ async def main(workdir: Path, live_crm: bool, open_browser: bool) -> int:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--live-crm", action="store_true")
     parser.add_argument("--open", action="store_true")
     parser.add_argument("--keep", type=Path)
     args = parser.parse_args()
@@ -127,4 +125,4 @@ if __name__ == "__main__":
     if args.keep:
         shutil.rmtree(folder, ignore_errors=True)
         folder.mkdir(parents=True)
-    sys.exit(asyncio.run(main(folder, args.live_crm, args.open)))
+    sys.exit(asyncio.run(main(folder, args.open)))

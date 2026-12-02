@@ -46,7 +46,7 @@ async def prepare(fresh: bool, only: list[str]) -> dict[str, int]:
         os.environ["GTM_DATABASE_URL"] = f"sqlite+aiosqlite:///{Path(tmp, 'g.db').as_posix()}"
         os.environ["GTM_OUTBOX_DIR"] = str(Path(tmp, "outbox"))
         config = load_config(ROOT / "config")
-        async with agent_runtime(config, model_mode="auto", local_crm=True) as rt:
+        async with agent_runtime(config, model_mode="auto") as rt:
             await rt.gtm.leads.load(ROOT / "data_public" / "dealers.jsonl")
             await rt.gtm.leads.load(ROOT / "data_synthetic" / "leads.jsonl")
             await rt.gtm.leads.score_all(rt.gtm.rules)

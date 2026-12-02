@@ -131,10 +131,9 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
         work: Callable[[AgentRuntime], Awaitable[T]],
         *,
         model: ModelMode = "none",
-        local_crm: bool = False,
     ) -> T:
         try:
-            async with agent_runtime(state.config(), model_mode=model, local_crm=local_crm) as rt:
+            async with agent_runtime(state.config(), model_mode=model) as rt:
                 return await work(rt)
         except LookupError as exc:
             raise HTTPException(404, str(exc)) from None
@@ -155,7 +154,7 @@ def create_app(config_dir: Path | None = None) -> FastAPI:
                 for k in ("groq_api_key", "openrouter_api_key", "gemini_api_key")
                 if getattr(cfg.secrets, k)
             ],
-            "crm": "compai" if cfg.secrets.crm_api_key else "local",
+            "crm": "local",
             "tracing": bool(cfg.secrets.langfuse_public_key),
             "delivery": (cfg.secrets.delivery_mode or "file").lower(),
             "test_inboxes": len([a for a in (cfg.secrets.test_inbox or "").split(",") if "@" in a]),
@@ -835,7 +834,7 @@ async def _run_automation(state: State, job: Job, trigger: str) -> None:
     async with state.automation_lock:
         try:
             job.steps.append("Rescoring leads and rebuilding dealer groups")
-            async with agent_runtime(state.config(), model_mode="auto", local_crm=True) as rt:
+            async with agent_runtime(state.config(), model_mode="auto") as rt:
                 settings = await load_settings(rt)
                 job.steps.append(
                     f"Writing personalised emails for up to {settings.daily_limit} dealers"
@@ -858,7 +857,7 @@ async def _automation_loop(state: State, every: float = 300.0) -> None:
         try:
             if state.automation_lock.locked():
                 continue
-            async with agent_runtime(state.config(), model_mode="none", local_crm=True) as rt:
+            async with agent_runtime(state.config(), model_mode="none") as rt:
                 due = is_due(await load_settings(rt), await last_run(rt), time.time())
             if due:
                 _start_automation(state, "schedule")
@@ -882,7 +881,7 @@ async def _run_audit(state: State, job: Job) -> None:
                 job.steps.append("Reading the home page, inventory and vehicle pages")
                 result = await audit_site(services, f"https://{job.target}/")
             job.steps.append("Scoring against the ICP rules")
-            async with agent_runtime(config, model_mode="none", local_crm=True) as rt:
+            async with agent_runtime(config, model_mode="none") as rt:
                 await rt.gtm.leads.adopt_companies()
                 await rt.gtm.leads.score_all(rt.gtm.rules)
                 lead = await rt.gtm.leads.get(job.target)

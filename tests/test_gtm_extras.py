@@ -51,7 +51,7 @@ def isolated(config_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
 
 @pytest.fixture
 async def rt(isolated: AppConfig, tmp_path: Path) -> AsyncIterator[AgentRuntime]:
-    async with agent_runtime(isolated, model_mode="fake", local_crm=True) as runtime:
+    async with agent_runtime(isolated, model_mode="fake") as runtime:
         runtime.settings.daily.digest_dir = tmp_path / "digests"
         await runtime.gtm.leads.load(LEADS_FILE)
         await runtime.gtm.leads.score_all(runtime.gtm.rules)
@@ -286,15 +286,13 @@ def test_new_commands(isolated: AppConfig, config_dir: Path, tmp_path: Path) -> 
     assert group["group"] == "Lakeside Auto Group"
     assert run("experiments", "status")["ready"] is False
     run("experiments", "promote", code=1)
-    booked = run(
-        "meetings", "book", "sunrise-motors.test", "--when", "2026-12-03T15:00", "--local-crm"
-    )
+    booked = run("meetings", "book", "sunrise-motors.test", "--when", "2026-12-03T15:00")
     assert booked["stage"] == "meeting"
-    assert run("followups", "run", "--local-crm") == []
+    assert run("followups", "run") == []
     out = tmp_path / "t.jsonl"
     evals = str(PROJECT / "evals" / "data" / "replies.jsonl")
     assert run("training", "export", "--out", str(out), "--evals", evals)["rows"] > 0
-    daily = run("daily", "run", "--skip-watch", "--model", "fake", "--local-crm")
+    daily = run("daily", "run", "--skip-watch", "--model", "fake")
     assert Path(daily["digest"]).exists()
 
 

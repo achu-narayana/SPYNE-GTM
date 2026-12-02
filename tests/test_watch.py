@@ -149,7 +149,7 @@ def news(tmp_path: Path) -> Iterator[tuple[str, Path]]:
 
 @pytest.fixture
 async def gtm(config: AppConfig) -> AsyncIterator[GtmServices]:
-    async with gtm_services(config, local_crm=True) as services:
+    async with gtm_services(config) as services:
         await services.leads.load(LEADS)
         await services.leads.score_all(services.rules)
         yield services
@@ -261,7 +261,7 @@ def test_watch_and_graph_commands(
 
     run("leads", "load", str(LEADS))
     run("leads", "score")
-    domain_args = ["--domain", DOMAINS[0], "--local-crm"]
+    domain_args = ["--domain", DOMAINS[0]]
     assert run("watch", "run", *domain_args)["by_status"] == {"baseline": 1}
     publish(state, DOMAINS[0], "Grand opening of our new location", "")
     summary = run("watch", "run", *domain_args)

@@ -200,7 +200,7 @@ async def finalize(top: int = 100) -> None:
     config = load_config(ROOT / "config")
     customers = read_csv(OUT / "customers_sites.csv")
     candidates = {site_of(r["url"]) for r in read_csv(OUT / "candidates.csv")}
-    async with gtm_services(config, local_crm=True) as gtm:
+    async with gtm_services(config) as gtm:
         await gtm.leads.adopt_companies()
         await gtm.leads.score_all(gtm.rules)
         checks: dict[str, Any] = {}

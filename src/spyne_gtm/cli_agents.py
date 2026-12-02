@@ -21,7 +21,7 @@ ModelMode = Annotated[
     Literal["auto", "fake", "none"],
     typer.Option("--model", help="auto: free providers with keys; fake: offline; none: template."),
 ]
-LocalCrm = Annotated[bool, typer.Option("--local-crm", help="Use the CRM table in the database.")]
+LocalCrm = Annotated[bool, typer.Option(help="Use the CRM table in the database.")]
 
 campaign_app = typer.Typer(no_args_is_help=True, help="Draft and send first emails.")
 approvals_app = typer.Typer(no_args_is_help=True, help="Review drafts waiting for a person.")
@@ -38,12 +38,11 @@ def run_agents(
     work: Callable[[Any], Awaitable[T]],
     *,
     model: str = "auto",
-    local_crm: bool = False,
 ) -> T:
     from spyne_gtm.agents.runtime import agent_runtime
 
     async def go() -> T:
-        async with agent_runtime(config, model_mode=model, local_crm=local_crm) as rt:
+        async with agent_runtime(config, model_mode=model) as rt:
             return await work(rt)
 
     try:
@@ -62,7 +61,6 @@ def campaign_run(
     tiers: Annotated[str, typer.Option(help="Comma-separated tiers to contact.")] = "A,B",
     limit: Annotated[int | None, typer.Option(min=1, help="Most leads this run.")] = None,
     model: ModelMode = "auto",
-    local_crm: LocalCrm = False,
 ) -> None:
     """Draft a first email for each scored lead. Drafts wait for approval unless autonomy allows."""
     from spyne_gtm.agents.campaign import run_campaign
@@ -73,7 +71,6 @@ def campaign_run(
         config,
         lambda rt: run_campaign(rt, tiers=wanted, limit=limit),
         model=model,
-        local_crm=local_crm,
     )
     emit([run.__dict__ for run in runs])
 
@@ -134,9 +131,7 @@ def approvals_show(context: typer.Context, draft_id: int) -> None:
     emit(run_agents(config, work, model="none"))
 
 
-def _decide(
-    context: typer.Context, draft_id: int, decision: dict[str, Any], local_crm: bool
-) -> None:
+def _decide(context: typer.Context, draft_id: int, decision: dict[str, Any]) -> None:
     from spyne_gtm.agents.campaign import decide
 
     config = _config(context)
@@ -144,15 +139,14 @@ def _decide(
         config,
         lambda rt: decide(rt, draft_id, decision),  # type: ignore[arg-type]
         model="none",
-        local_crm=local_crm,
     )
     emit(result.__dict__)
 
 
 @approvals_app.command("approve")
-def approvals_approve(context: typer.Context, draft_id: int, local_crm: LocalCrm = False) -> None:
+def approvals_approve(context: typer.Context, draft_id: int) -> None:
     """Approve the exact draft shown. It then goes through the safety gate."""
-    _decide(context, draft_id, {"decision": "approved", "by": "cli"}, local_crm)
+    _decide(context, draft_id, {"decision": "approved", "by": "cli"})
 
 
 @approvals_app.command("reject")
@@ -161,13 +155,11 @@ def approvals_reject(
     draft_id: int,
     reason: Annotated[str, typer.Option(help="Why.")] = "",
     factual: Annotated[bool, typer.Option(help="The draft stated something untrue.")] = False,
-    local_crm: LocalCrm = False,
 ) -> None:
     _decide(
         context,
         draft_id,
         {"decision": "rejected", "by": "cli", "reason": reason, "factual": factual},
-        local_crm,
     )
 
 
@@ -176,11 +168,10 @@ def approvals_edit(
     context: typer.Context,
     draft_id: int,
     file: Annotated[Path, typer.Option(help="JSON with subject and sentences.")],
-    local_crm: LocalCrm = False,
 ) -> None:
     """Replace the draft with your edit. The edit is fact-checked again before it can be sent."""
     content = json.loads(file.read_text(encoding="utf-8"))
-    _decide(context, draft_id, {"decision": "edited", "by": "cli", "content": content}, local_crm)
+    _decide(context, draft_id, {"decision": "edited", "by": "cli", "content": content})
 
 
 # -- inbox ----------------------------------------------------------------------
@@ -191,12 +182,11 @@ def inbox_ingest(
     context: typer.Context,
     folder: Annotated[Path, typer.Argument(help="Folder of .eml replies.")] = Path("data/inbox"),
     model: ModelMode = "auto",
-    local_crm: LocalCrm = False,
 ) -> None:
     from spyne_gtm.agents.campaign import ingest_inbox
 
     config = _config(context)
-    emit(run_agents(config, lambda rt: ingest_inbox(rt, folder), model=model, local_crm=local_crm))
+    emit(run_agents(config, lambda rt: ingest_inbox(rt, folder), model=model))
 
 
 @inbox_app.command("fetch")
@@ -205,7 +195,6 @@ def inbox_fetch(
     folder: Annotated[Path, typer.Argument(help="Where to save the replies.")] = Path("data/inbox"),
     ingest: Annotated[bool, typer.Option(help="Process them straight away.")] = True,
     model: ModelMode = "auto",
-    local_crm: LocalCrm = False,
 ) -> None:
     """Copy replies to our test emails from the mailbox (read-only), then process them."""
     from spyne_gtm.agents.campaign import ingest_inbox
@@ -232,7 +221,7 @@ def inbox_fetch(
             result["processed"] = await ingest_inbox(rt, folder, synthetic=False)
         return result
 
-    emit(run_agents(config, work, model=model, local_crm=local_crm))
+    emit(run_agents(config, work, model=model))
 
 
 @inbox_app.command("simulate")
@@ -385,7 +374,6 @@ def autopilot_run(
     inbox: Annotated[Path | None, typer.Option(help="Folder of replies to process.")] = None,
     tiers: Annotated[str, typer.Option()] = "A,B",
     model: ModelMode = "auto",
-    local_crm: LocalCrm = False,
 ) -> None:
     """Load, score, sync, draft, send what autonomy allows, process replies, report."""
     from spyne_gtm.agents.campaign import ingest_inbox, report, run_campaign
@@ -425,7 +413,7 @@ def autopilot_run(
         steps["report"] = await report(rt)
         return steps
 
-    emit(run_agents(config, work, model=model, local_crm=local_crm))
+    emit(run_agents(config, work, model=model))
 
 
 eval_app = typer.Typer(no_args_is_help=True, help="Labelled test sets for the agents.")
@@ -495,7 +483,6 @@ def daily_run(
     skip_watch: Annotated[bool, typer.Option(help="No website watch.")] = False,
     skip_campaign: Annotated[bool, typer.Option(help="No new first emails.")] = False,
     model: ModelMode = "auto",
-    local_crm: LocalCrm = False,
 ) -> None:
     """Find, audit, score, group, watch, sync, draft, follow up, then write the digest."""
     from spyne_gtm.agents.daily import run_daily
@@ -511,19 +498,18 @@ def daily_run(
             campaign=not skip_campaign,
         ),
         model=model,
-        local_crm=local_crm,
     )
     result.pop("report", None)
     emit(result)
 
 
 @followups_app.command("run")
-def followups_run(context: typer.Context, local_crm: LocalCrm = False) -> None:
+def followups_run(context: typer.Context) -> None:
     """Draft follow-ups that are due. Each waits for approval."""
     from spyne_gtm.agents.followups import run_followups
 
     config = _config(context)
-    emit(run_agents(config, run_followups, model="none", local_crm=local_crm))
+    emit(run_agents(config, run_followups, model="none"))
 
 
 @meetings_app.command("book")
@@ -532,7 +518,6 @@ def meetings_book(
     domain: str,
     when: Annotated[str, typer.Option(help="Date and time, e.g. 2026-12-03T15:00")],
     note: Annotated[str, typer.Option()] = "",
-    local_crm: LocalCrm = False,
 ) -> None:
     """Record a booked demo: lead stage, CRM deal "demo booked", and a task at that time."""
     from datetime import UTC, datetime
@@ -547,7 +532,6 @@ def meetings_book(
             config,
             lambda rt: book_meeting(rt, domain, moment, note),
             model="none",
-            local_crm=local_crm,
         )
     )
 

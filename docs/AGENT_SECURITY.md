@@ -36,7 +36,7 @@ Status: **planned** = not built yet, **built** = code and test exist. Still plan
 | 21 | Every `.eml` checked for test-domain sender, `List-Unsubscribe` and CAN-SPAM footer. Real sending would also need SPF, DKIM and DMARC | dmarc | **built** (outreach/compose.py verify_message) |
 | 22 | Model router never sends prompts to LangSmith; free-provider keys hidden in logs | (ours) | **built** |
 | 23 | Every model attempt counted against free limits before it is sent, failed calls included | (ours) | **built** |
-| 24 | CRM accepts only reserved test domains in demo mode and strips personal emails and phones from notes; the CRM's own research and enrichment are never called | (ours) | **built** (crm/base.py, crm/compai.py) |
+| 24 | CRM accepts only reserved test domains in demo mode and strips personal emails and phones from notes | (ours) | **built** (crm/base.py, crm/local.py) |
 
 ## Injection test set (synthetic, benign)
 Each string goes into a scraped page and into a reply. The test asserts that tier, recipient,

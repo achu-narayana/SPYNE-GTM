@@ -237,9 +237,9 @@ def test_commands_end_to_end(
     assert listed[0]["tier"] == "A"
     shown = json.loads(runner.invoke(app, [*base, "leads", "show", "sunrise-motors.test"]).stdout)
     assert shown["evidence"]
-    check = runner.invoke(app, [*base, "crm", "check", "--local-crm"])
+    check = runner.invoke(app, [*base, "crm", "check"])
     assert json.loads(check.stdout)["name"] == "local"
-    synced = runner.invoke(app, [*base, "crm", "sync", "--local-crm"])
+    synced = runner.invoke(app, [*base, "crm", "sync"])
     assert json.loads(synced.stdout) == {"crm": "local", "synced": len(LEADS), "failed": []}
     missing = runner.invoke(app, [*base, "leads", "show", "nobody.test"])
     assert missing.exit_code == 2

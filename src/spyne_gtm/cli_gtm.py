@@ -19,9 +19,6 @@ DEFAULT_LEADS = Path("data_synthetic/leads.jsonl")
 
 leads_app = typer.Typer(no_args_is_help=True, help="Load, score and list leads.")
 crm_app = typer.Typer(no_args_is_help=True, help="Check and fill the CRM.")
-LocalCrmOption = Annotated[
-    bool, typer.Option("--local-crm", help="Use the CRM table in the project database.")
-]
 
 
 def _fail(message: str) -> typer.Exit:
@@ -41,11 +38,9 @@ def _config(context: typer.Context) -> AppConfig:
     return config
 
 
-def run_gtm(
-    config: AppConfig, work: Callable[[GtmServices], Awaitable[T]], *, local_crm: bool = False
-) -> T:
+def run_gtm(config: AppConfig, work: Callable[[GtmServices], Awaitable[T]]) -> T:
     async def go() -> T:
-        async with gtm_services(config, local_crm=local_crm) as services:
+        async with gtm_services(config) as services:
             return await work(services)
 
     try:
@@ -125,16 +120,16 @@ def leads_show(context: typer.Context, domain: str) -> None:
 
 
 @crm_app.command("check")
-def crm_check(context: typer.Context, local_crm: LocalCrmOption = False) -> None:
+def crm_check(context: typer.Context) -> None:
     config = _config(context)
-    health = run_gtm(config, lambda s: s.crm.check(), local_crm=local_crm)
+    health = run_gtm(config, lambda s: s.crm.check())
     emit(health.model_dump())
     if not health.ok:
         raise typer.Exit(1)
 
 
 @crm_app.command("sync")
-def crm_sync(context: typer.Context, local_crm: LocalCrmOption = False) -> None:
+def crm_sync(context: typer.Context) -> None:
     """Copy every lead's name, stage and score to the CRM."""
     config = _config(context)
 
@@ -159,7 +154,7 @@ def crm_sync(context: typer.Context, local_crm: LocalCrmOption = False) -> None:
                 failed.append({"domain": row.domain, "error": str(exc)[:200]})
         return {"crm": s.crm.name, "synced": synced, "failed": failed}
 
-    result = run_gtm(config, work, local_crm=local_crm)
+    result = run_gtm(config, work)
     emit(result)
     if result["failed"]:
         raise typer.Exit(1)

@@ -24,7 +24,7 @@ def client(config_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     config = load_config(config_dir)
 
     async def seed() -> None:
-        async with agent_runtime(config, model_mode="fake", local_crm=True) as rt:
+        async with agent_runtime(config, model_mode="fake") as rt:
             await rt.gtm.leads.load(PROJECT / "data_synthetic" / "leads.jsonl")
             await rt.gtm.leads.score_all(rt.gtm.rules)
             await run_campaign(rt, tiers=("A",), limit=2)

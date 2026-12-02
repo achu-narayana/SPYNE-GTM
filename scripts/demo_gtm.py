@@ -2,7 +2,6 @@
 
     python scripts/demo_gtm.py                 # offline stand-in model, local CRM
     python scripts/demo_gtm.py --model auto    # free providers from .env (falls back to template)
-    python scripts/demo_gtm.py --live-crm      # also mirror into the Comp AI CRM from .env
 
 Everything happens in a fresh folder (printed at the start), so the project database is
 untouched. The person's approvals are simulated: the first drafts are approved and one is
@@ -42,7 +41,7 @@ def prepare(workdir: Path) -> Path:
     return config_dir
 
 
-async def main(model: str, live_crm: bool, workdir: Path) -> int:
+async def main(model: str, workdir: Path) -> int:
     config_dir = prepare(workdir)
     from spyne_gtm.agents.campaign import book_meeting, decide, ingest_inbox, report, run_campaign
     from spyne_gtm.agents.daily import run_daily
@@ -61,7 +60,7 @@ async def main(model: str, live_crm: bool, workdir: Path) -> int:
     configure_logging("WARNING", json_output=True)
     print(f"Demo folder: {workdir}")
 
-    async with agent_runtime(config, model_mode=model, local_crm=not live_crm) as rt:
+    async with agent_runtime(config, model_mode=model) as rt:
         show(
             "1. Model and services",
             {
@@ -189,11 +188,10 @@ async def main(model: str, live_crm: bool, workdir: Path) -> int:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--model", choices=["fake", "auto", "none"], default="fake")
-    parser.add_argument("--live-crm", action="store_true")
     parser.add_argument("--keep", type=Path, help="Use this folder instead of a temporary one.")
     args = parser.parse_args()
     folder = args.keep or Path(tempfile.mkdtemp(prefix="spyne-gtm-demo-"))
     if args.keep:
         shutil.rmtree(folder, ignore_errors=True)
         folder.mkdir(parents=True)
-    sys.exit(asyncio.run(main(args.model, args.live_crm, folder)))
+    sys.exit(asyncio.run(main(args.model, folder)))

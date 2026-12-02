@@ -39,8 +39,6 @@ def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         "LANGFUSE_PUBLIC_KEY",
         "LANGFUSE_SECRET_KEY",
         "LANGFUSE_HOST",
-        "CRM_API_KEY",
-        "CRM_BASE_URL",
         "GTM_VLLM_BASE_URL",
         "GTM_OUTBOX_DIR",
         "GTM_KILL_FILE",

@@ -62,14 +62,13 @@ async def agent_runtime(
     config: AppConfig,
     *,
     model_mode: str = "auto",
-    local_crm: bool = False,
     count_synthetic: bool = True,
     max_llm_calls: int | None = None,
 ) -> AsyncIterator[AgentRuntime]:
     """``model_mode``: "auto" uses keyed providers, "fake" the offline model, "none" templates."""
     settings = load_gtm_settings(config)
     tracer = make_tracer(config)
-    async with gtm_services(config, local_crm=local_crm) as gtm:
+    async with gtm_services(config) as gtm:
         outreach = OutreachStore(gtm.database)
         router: LLMRouter | None = None
         if model_mode in {"auto", "fake"}:

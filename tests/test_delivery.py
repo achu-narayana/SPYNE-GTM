@@ -34,7 +34,7 @@ def isolated(config_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
 
 @pytest.fixture
 async def rt(isolated: AppConfig) -> AsyncIterator[AgentRuntime]:
-    async with agent_runtime(isolated, model_mode="fake", local_crm=True) as runtime:
+    async with agent_runtime(isolated, model_mode="fake") as runtime:
         await runtime.gtm.leads.load(PROJECT / "data_synthetic" / "leads.jsonl")
         await runtime.gtm.leads.score_all(runtime.gtm.rules)
         yield runtime

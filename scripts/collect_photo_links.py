@@ -25,7 +25,7 @@ async def collect(limit: int | None) -> dict[str, int]:
 
     config = load_config(ROOT / "config")
     counts = {"dealers": 0, "with_photos": 0, "pages_refused": 0}
-    async with gtm_services(config, local_crm=True) as gtm:
+    async with gtm_services(config) as gtm:
         fetcher = PoliteFetcher(config, gtm.guard)
         semaphore = asyncio.Semaphore(4)  # different sites in parallel; one site stays serial
 

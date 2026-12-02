@@ -29,7 +29,7 @@ async def export() -> int:
         if (domain := line.split("#", 1)[0].strip())
     }
     lines = []
-    async with gtm_services(config, local_crm=True) as gtm:
+    async with gtm_services(config) as gtm:
         for lead in await gtm.leads.all_leads():
             domain = lead.domain
             if domain.endswith(".test") or domain in customers:

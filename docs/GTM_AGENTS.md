@@ -20,7 +20,7 @@ Personalised emails for every dealer are prepared with `python scripts/prepare_e
 leads (data_synthetic/leads.jsonl, or the scraper's records)
   -> evidence      facts with source links            (code)
   -> ICP score     rules in config/scoring.yaml       (code, no model)
-  -> CRM sync      Comp AI CRM or a local table       (code)
+  -> CRM sync      built-in local CRM table           (code)
   -> LangGraph, one thread per lead:
        research -> writer -> fact check -> critic -> save
                      ^  (one rewrite)  |       |
@@ -150,7 +150,7 @@ page (vis-network 9.1.9 from unpkg).
   focuses the company it belongs to.
 
 ```
-gtm watch run [--domain D] [--local-crm]      one round (first round = baseline)
+gtm watch run [--domain D]                   one round (first round = baseline)
 gtm watch loop --interval 3600 --graph data/graph/leads.html
 gtm watch alerts [--unread] [--mark-read]
 gtm graph build [--out data/graph/leads.html] [--open]
@@ -194,20 +194,20 @@ fine-tunes a small open model for reply labels on synthetic data in free Colab. 
 
 | Service | Use | Without a key | Tested live? |
 |---|---|---|---|
-| Comp AI CRM (Codespaces) | Companies, ICP fields, deals, notes, tasks | Local CRM table | **Yes**: sync, demo run, read-back |
 | Langfuse Cloud | Traces of model calls and graph steps; eval scores | No tracing | No (no key) |
 | Pinecone | Picks the 3 most relevant product claims per lead (integrated embeddings) | Local BM25 | No (fake server only) |
 | Exa | `gtm exa search` for discovery; results are only printed | Command refuses | No (fake server only) |
 | Groq, OpenRouter, Gemini | Writer, critic, reply labels | Template / rules | No (no keys yet) |
 
-CRM setup and restart steps: [deploy/codespaces/README.md](../deploy/codespaces/README.md).
+The CRM is a built-in table in the project database (companies, ICP fields, deals, notes,
+tasks); it needs no key or server.
 
 ## Commands
 
 ```
 gtm leads load | score | list | show <domain>
-gtm crm check | sync                       [--local-crm]
-gtm campaign run [--tiers A,B] [--limit N] [--model auto|fake|none] [--local-crm]
+gtm crm check | sync
+gtm campaign run [--tiers A,B] [--limit N] [--model auto|fake|none]
 gtm approvals list | show ID | approve ID | reject ID [--factual] | edit ID --file draft.json
 gtm inbox simulate [folder] | ingest [folder]
 gtm suppress add VALUE | list
@@ -226,8 +226,7 @@ gtm autopilot run [--inbox folder]         (load, score, sync, draft, send what 
 ## Demo
 
 ```
-.venv\Scripts\python scripts\demo_gtm.py                # offline, local CRM (about 10 s)
-.venv\Scripts\python scripts\demo_gtm.py --live-crm     # also writes to the Comp AI CRM
+.venv\Scripts\python scripts\demo_gtm.py                # offline (about 10 s)
 .venv\Scripts\python scripts\demo_gtm.py --model auto   # free providers from .env
 ```
 
@@ -246,18 +245,15 @@ It runs in a fresh folder. In order, it:
 ## Keys (all free; put them in `.env`, never in chat; add no card)
 `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY`, `LANGFUSE_PUBLIC_KEY` and
 `LANGFUSE_SECRET_KEY` (plus `LANGFUSE_HOST` if not EU cloud), `PINECONE_API_KEY`, `EXA_API_KEY`.
-`CRM_BASE_URL` and `CRM_API_KEY` are already set.
 
 ## Open-source projects used
-- [trycompai/crm](https://github.com/trycompai/crm) (MIT): the CRM. Its own research agent is
-  not used.
 - [mukul975/Anthropic-Cybersecurity-Skills](https://github.com/mukul975/Anthropic-Cybersecurity-Skills)
   (Apache-2.0): 4 defensive guides behind the security checklist.
 - [walkinglabs/awesome-harness-engineering](https://github.com/walkinglabs/awesome-harness-engineering)
   (CC0): design rules.
 - [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser) and
   [thedotmack/claude-mem](https://github.com/thedotmack/claude-mem): reviewed, **not installed**.
-  agent-browser is optional for checking CRM screens. claude-mem changes the coding assistant's
+  claude-mem changes the coding assistant's
   setup and needs your go-ahead.
 
 ## Not built

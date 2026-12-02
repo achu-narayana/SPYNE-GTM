@@ -71,7 +71,7 @@ local sites, recorded replies or a few live calls.
 |---|---|
 | Free model providers (Groq, OpenRouter, Gemini) | Run live on 2026-11-30: evals passed with Groq gpt-oss-20b, and the demo drafted with gpt-oss-120b, Qwen and Gemini Flash-Lite. gpt-oss needs `reasoning_effort: low`. OpenRouter free models were often busy (HTTP 429). Gemini's plan can't be read from its replies, so keep billing off on the Google project. |
 | Langfuse, Pinecone, Exa | Langfuse and Exa run live (traces and a search). Pinecone has no key, so local BM25 search is used; Pinecone is tested only against a fake server. |
-| Comp AI CRM | Run live in a GitHub codespace: lead sync, a full demo run, read-back of fields and deals. The codespace stops after 30 idle minutes and is deleted after 3 days stopped. |
+| CRM | A built-in local table (companies, ICP fields, deals, notes, tasks); no external CRM is connected. |
 | vLLM, Unsloth | Not run (no GPU). A config entry and a Colab notebook are provided. |
 | Real email | Only test-inbox delivery (`smtp_test`) through the operator's own Gmail, to allow-listed addresses. Tested with fake SMTP and IMAP servers; a live Gmail run needs the user's app password. No sending to dealers, and no SPF, DKIM or DMARC. |
 | Evals | Self-written labels: regression checks, not accuracy. The offline model's perfect reply score is circular, because its keywords and the labels were written together. |

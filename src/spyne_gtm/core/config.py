@@ -228,8 +228,6 @@ class Secrets(BaseSettings):
         default=None, validation_alias="LANGFUSE_SECRET_KEY"
     )
     langfuse_host: str | None = Field(default=None, validation_alias="LANGFUSE_HOST")
-    crm_api_key: SecretStr | None = Field(default=None, validation_alias="CRM_API_KEY")
-    crm_base_url: str | None = Field(default=None, validation_alias="CRM_BASE_URL")
     vllm_base_url: str | None = Field(default=None, validation_alias="GTM_VLLM_BASE_URL")
     alert_webhook_url: SecretStr | None = Field(
         default=None, validation_alias="GTM_ALERT_WEBHOOK_URL"

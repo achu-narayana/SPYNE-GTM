@@ -4,7 +4,7 @@
 param(
     [string]$Time = "08:00",
     [string]$Project = (Resolve-Path "$PSScriptRoot\..").Path,
-    [string]$Extra = "--local-crm"
+    [string]$Extra = ""
 )
 $gtm = Join-Path $Project ".venv\Scripts\gtm.exe"
 $log = Join-Path $Project "data\digests\daily.log"

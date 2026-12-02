@@ -13,11 +13,10 @@ from spyne_gtm.cli_gtm import _config, emit, run_gtm
 
 watch_app = typer.Typer(no_args_is_help=True, help="Watch lead websites for new posts.")
 graph_app = typer.Typer(no_args_is_help=True, help="Interactive knowledge graph of the leads.")
-LocalCrm = Annotated[bool, typer.Option("--local-crm", help="Use the CRM table in the database.")]
 DEFAULT_GRAPH = Path("data/graph/leads.html")
 
 
-def _watch_once(context: typer.Context, domains: list[str] | None, local_crm: bool) -> list[Any]:
+def _watch_once(context: typer.Context, domains: list[str] | None) -> list[Any]:
     from spyne_gtm.monitor.fetch import PoliteFetcher
     from spyne_gtm.monitor.watch import Notifier, WatchService
 
@@ -34,7 +33,7 @@ def _watch_once(context: typer.Context, domains: list[str] | None, local_crm: bo
         finally:
             await fetcher.aclose()
 
-    results: list[Any] = run_gtm(config, work, local_crm=local_crm)
+    results: list[Any] = run_gtm(config, work)
     return results
 
 
@@ -55,10 +54,9 @@ def _summary(results: list[dict[str, Any]]) -> dict[str, Any]:
 def watch_run(
     context: typer.Context,
     domain: Annotated[list[str] | None, typer.Option(help="Only these domains.")] = None,
-    local_crm: LocalCrm = False,
 ) -> None:
     """Check every active lead's site once. The first check of a site records its posts silently."""
-    emit(_summary(_watch_once(context, domain, local_crm)))
+    emit(_summary(_watch_once(context, domain)))
 
 
 @watch_app.command("loop")
@@ -67,12 +65,11 @@ def watch_loop(
     interval: Annotated[int, typer.Option(min=300, help="Seconds between rounds.")] = 3600,
     rounds: Annotated[int | None, typer.Option(min=1, help="Stop after this many rounds.")] = None,
     graph: Annotated[Path | None, typer.Option(help="Rebuild this graph file each round.")] = None,
-    local_crm: LocalCrm = False,
 ) -> None:
     """Keep watching. Each round prints its summary and, if asked, rebuilds the graph."""
     done = 0
     while rounds is None or done < rounds:
-        emit({"round": done + 1, **_summary(_watch_once(context, None, local_crm))})
+        emit({"round": done + 1, **_summary(_watch_once(context, None))})
         if graph is not None:
             graph_build(context, out=graph, open_browser=False)
         done += 1
@@ -109,7 +106,7 @@ def watch_alerts(
             "marked_read": marked,
         }
 
-    emit(run_gtm(config, work, local_crm=True))
+    emit(run_gtm(config, work))
 
 
 @graph_app.command("build")
@@ -122,7 +119,7 @@ def graph_build(
     from spyne_gtm.monitor.graph import build_graph, write_graph
 
     config = _config(context)
-    graph = run_gtm(config, build_graph, local_crm=True)
+    graph = run_gtm(config, build_graph)
     path = write_graph(graph, out if out.is_absolute() else Path.cwd() / out)
     emit({"file": str(path), **graph["stats"]})
     if open_browser:

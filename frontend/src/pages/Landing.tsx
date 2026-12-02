@@ -7,7 +7,7 @@ import { SiteNav } from "../components/Nav";
 import { useData } from "../hooks";
 import "./landing.css";
 
-const STACK = ["Crawl4AI", "Playwright", "Agent Reach", "LangGraph", "Groq", "Gemini", "Langfuse", "Comp AI CRM", "Exa"];
+const STACK = ["Crawl4AI", "Playwright", "Agent Reach", "LangGraph", "Groq", "Gemini", "Langfuse", "Exa"];
 
 export default function Landing() {
   const summary = useData(api.summary);
@@ -312,7 +312,7 @@ const FAQ = [
   ["Does it send real email?", "No. This build writes .eml files to an outbox and only to reserved test domains. Real dealers are researched and scored, never contacted."],
   ["Which models does it use?", "Free tiers only: Groq (gpt-oss, Qwen), Gemini Flash-Lite and OpenRouter free models, with fallback and quota tracking. Paid OpenRouter models are refused by code."],
   ["Can a website or reply trick the AI?", "Text from websites and replies is cleaned, fenced as data and checked for instruction-like phrases. Models have no tools; code performs every action, and scores come only from rules."],
-  ["Where does the data go?", "Into a local database. The CRM (Comp AI CRM) holds a copy and accepts only test domains in demo mode. Langfuse receives traces with emails and keys masked."],
+  ["Where does the data go?", "Into a local database, including the built-in CRM, which accepts only test domains in demo mode. Langfuse receives traces with emails and keys masked."],
 ];
 
 function Faq() {

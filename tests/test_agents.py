@@ -40,7 +40,7 @@ def isolated(config_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
 
 @pytest.fixture
 async def rt(isolated: AppConfig) -> AsyncIterator[AgentRuntime]:
-    async with agent_runtime(isolated, model_mode="fake", local_crm=True) as runtime:
+    async with agent_runtime(isolated, model_mode="fake") as runtime:
         await runtime.gtm.leads.load(LEADS_FILE)
         await runtime.gtm.leads.score_all(runtime.gtm.rules)
         yield runtime
@@ -161,7 +161,7 @@ async def test_kill_switch_stops_campaign_and_approval_send(rt: AgentRuntime) ->
 
 
 async def test_model_budget_stops_the_run(isolated: AppConfig) -> None:
-    async with agent_runtime(isolated, model_mode="fake", local_crm=True, max_llm_calls=2) as rt:
+    async with agent_runtime(isolated, model_mode="fake", max_llm_calls=2) as rt:
         await rt.gtm.leads.load(LEADS_FILE)
         await rt.gtm.leads.score_all(rt.gtm.rules)
         runs = await run_campaign(rt, tiers=("A", "B"), limit=5)
@@ -170,7 +170,7 @@ async def test_model_budget_stops_the_run(isolated: AppConfig) -> None:
 
 
 async def test_no_model_uses_template_and_needs_a_person(isolated: AppConfig) -> None:
-    async with agent_runtime(isolated, model_mode="none", local_crm=True) as rt:
+    async with agent_runtime(isolated, model_mode="none") as rt:
         await rt.gtm.leads.load(LEADS_FILE)
         await rt.gtm.leads.score_all(rt.gtm.rules)
         (run,) = await run_campaign(rt, tiers=("A",), limit=1)
@@ -277,7 +277,7 @@ async def test_evals_pass_offline_and_fail_without_a_model(
     result = await run_evals(rt, PROJECT / "evals" / "data")
     assert result["passed"]
     assert await rt.outreach.get_setting(EVAL_SETTING) == "yes"
-    async with agent_runtime(isolated, model_mode="none", local_crm=True) as plain:
+    async with agent_runtime(isolated, model_mode="none") as plain:
         rules_only = await run_evals(plain, PROJECT / "evals" / "data")
     assert not rules_only["passed"]
     assert rules_only["injection_held"]["score"] == 1.0
@@ -357,20 +357,13 @@ def test_agent_commands(isolated: AppConfig, config_dir: Path, tmp_path: Path) -
     run("leads", "load", str(LEADS_FILE))
     run("leads", "score")
     assert run("eval", "run", "--model", "fake")["passed"]
-    drafts = run(
-        "campaign", "run", "--model", "fake", "--local-crm", "--tiers", "A", "--limit", "2"
-    )
+    drafts = run("campaign", "run", "--model", "fake", "--tiers", "A", "--limit", "2")
     assert [d["status"] for d in drafts] == ["awaiting_approval"] * 2
     listed = run("approvals", "list")
     shown = run("approvals", "show", str(listed[0]["draft_id"]))
     assert shown["sentences"][1]["sources"]
-    assert (
-        run("approvals", "approve", str(listed[0]["draft_id"]), "--local-crm")["status"] == "sent"
-    )
-    assert (
-        run("approvals", "reject", str(listed[1]["draft_id"]), "--local-crm")["status"]
-        == "rejected"
-    )
+    assert run("approvals", "approve", str(listed[0]["draft_id"]))["status"] == "sent"
+    assert run("approvals", "reject", str(listed[1]["draft_id"]))["status"] == "rejected"
     assert run("kill", "on")["kill_switch"] == "on"
     assert run("report", "--model", "none")["kill_switch"] == "kill switch is on"
     run("kill", "off")
@@ -379,6 +372,6 @@ def test_agent_commands(isolated: AppConfig, config_dir: Path, tmp_path: Path) -
     status = runner.invoke(app, [*base, "autonomy", "unlock"])
     assert status.exit_code == 1
     assert run("autonomy", "status")["level"] == 0
-    missing = runner.invoke(app, [*base, "approvals", "approve", "999", "--local-crm"])
+    missing = runner.invoke(app, [*base, "approvals", "approve", "999"])
     assert missing.exit_code == 2
     assert run("llm", "check")["available"] is False

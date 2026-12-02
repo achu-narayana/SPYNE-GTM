@@ -36,7 +36,7 @@ class GtmStage(StrEnum):
 
 
 class DealStage(StrEnum):
-    """Deal stages of the Comp AI CRM (v1.16.0)."""
+    """Deal stages, from first contact to a closed deal."""
 
     DEMO_BOOKED = "DEMO_BOOKED"
     QUALIFIED_TO_BUY = "QUALIFIED_TO_BUY"
